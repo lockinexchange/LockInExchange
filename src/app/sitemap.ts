@@ -1,24 +1,32 @@
 import type { MetadataRoute } from 'next';
+import { INITIAL_CATEGORIES } from '@/lib/data/categories';
+import { store } from '@/lib/data/store';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://lockinexchange.com';
-  const routes = [
+  const staticRoutes = [
     '',
     '/explore',
+    '/how-it-works',
+    '/about',
     '/list',
     '/community-exchange',
     '/business-exchange',
     '/ex-changeable',
-    '/school',
     '/exs',
     '/founding-exchangers',
     '/legal',
   ];
 
-  return routes.map((route) => ({
+  const categoryRoutes = INITIAL_CATEGORIES.map((c) => `/explore/${c.slug}`);
+  const listingRoutes = store.listings
+    .filter((l) => l.status === 'active')
+    .map((l) => `/listings/${l.id}`);
+
+  return [...staticRoutes, ...categoryRoutes, ...listingRoutes].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === '' || route === '/explore' ? 'hourly' : 'weekly',
-    priority: route === '' ? 1 : 0.8,
+    changeFrequency: route === '' || route.startsWith('/explore') ? 'hourly' : 'weekly',
+    priority: route === '' ? 1 : route.startsWith('/listings/') ? 0.7 : 0.85,
   }));
 }

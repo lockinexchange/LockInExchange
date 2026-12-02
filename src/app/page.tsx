@@ -4,190 +4,247 @@ import {
   Award,
   Building2,
   Calendar,
-  GraduationCap,
-  Repeat,
-  ShieldCheck,
+  Search,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { ListingCard } from '@/components/ListingCard';
+import { ExchangeInspirationWidget } from '@/components/ExchangeInspirationWidget';
 
 export const dynamic = 'force-dynamic';
 
+const UNUSED_EXAMPLES = [
+  'Old electronics',
+  'Furniture',
+  'Sports equipment',
+  'Books',
+  'Musical instruments',
+  'Clothing',
+  'Skills & tutoring',
+  'Professional services',
+  'Business inventory',
+  'Agricultural equipment',
+];
+
+const NEED_EXAMPLES = [
+  { label: 'Products & Electronics', href: '/explore/electronics-technology' },
+  { label: 'Services & Creative Skills', href: '/explore/creative-services' },
+  { label: 'IT & Tech Services', href: '/explore/it-technology-services' },
+  { label: 'Property & Land', href: '/explore/land-property' },
+  { label: 'Construction & Equipment', href: '/explore/construction-equipment' },
+  { label: 'Business Assets', href: '/business-exchange' },
+];
+
 export default function HomePage() {
-  const recentListings = store.listings.filter((l) => l.status === 'active').slice(0, 6);
-  const popularCategories = INITIAL_CATEGORIES.slice(0, 8);
-  const wishlistItems = recentListings.flatMap((l) =>
-    l.preferences.map((p) => ({ targetTitle: p.targetTitle, offeredTitle: l.title, city: l.city, id: l.id }))
-  ).slice(0, 6);
+  const activeListings = store.listings.filter((l) => l.status === 'active');
+  const recentListings = activeListings.slice(0, 6);
 
   return (
     <div className="space-y-16 pb-16">
-      {/* 1. HERO SECTION + 2. LIST SOMETHING TO EXCHANGE */}
+      {/* 5.1 HERO SECTION — Clean, inspiring, focused */}
       <section className="ex-gradient-hero text-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:py-20">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-amber-300 ring-1 ring-white/20">
-                <Sparkles className="h-3.5 w-3.5" />
-                Exchange Value, Not Money — 100% Cashless Ecosystem
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
-                Have Something. Need Something.{' '}
-                <span className="text-amber-300">Lock In an Exchange.</span>
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-                Your unused things have a new opportunity. Your skills are worth exchanging. Swap
-                products, services, equipment, and property directly with people and businesses—no
-                asking prices, no cash top-ups, no payment gateways.
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Link
-                  href="/list"
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300"
-                >
-                  List Something to Exchange
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/explore"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20"
-                >
-                  Explore Exchanges
-                </Link>
-              </div>
-              <p className="text-xs text-teal-100">
-                Guest-friendly: Publish your first exchange listing in under 60 seconds without creating an account.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl bg-white/10 p-6 backdrop-blur ring-1 ring-white/20 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Founding Community Campaign
-                  </span>
-                  <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-200">
-                    Verified Counter
-                  </span>
-                </div>
-                <p className="text-lg font-bold">
-                  Become One of the First 1,000 Founding Exchangers
-                </p>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span>{store.foundingExchangersCount} Verified Founding Exchangers</span>
-                    <span>1,000 Goal</span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-900/50">
-                    <div
-                      className="h-full rounded-full bg-amber-400"
-                      style={{ width: `${Math.min(100, (store.foundingExchangersCount / 1000) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-                <Link
-                  href="/founding-exchangers"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:underline"
-                >
-                  Claim Your Founding Exchanger Eligibility <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3 & 4. POPULAR CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4">
-        <div className="flex items-end justify-between mb-6">
-          <div>
-            <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">Popular Categories</h2>
-            <p className="text-xs text-slate-600 sm:text-sm">20+ categories across products, skills, services, and property.</p>
-          </div>
-          <Link href="/explore" className="text-xs font-bold text-teal-700 hover:underline">
-            View all 20 categories →
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {popularCategories.map((cat) => (
+        <div className="mx-auto max-w-5xl px-4 py-16 text-center sm:py-24">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+            Have Something. Need Something.{' '}
+            <span className="text-amber-300">Exchange Something.</span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-lg">
+            Discover a smarter way to find what you need. Offer something you have, connect with
+            people who have what you want, and make an exchange happen.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              key={cat.slug}
-              href={`/explore?category=${cat.slug}`}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-500 hover:shadow"
+              href="/list"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-300"
             >
-              <span className="block text-sm font-bold text-slate-900">{cat.nameEn}</span>
-              <span className="mt-1 block text-[11px] text-slate-500">
-                {cat.subcategories.slice(0, 2).join(' · ')}
-              </span>
+              Offer What I Have
+              <ArrowRight className="h-4 w-4" />
             </Link>
-          ))}
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3.5 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20"
+            >
+              Find What I Need
+            </Link>
+          </div>
+          <p className="mt-5 text-xs text-teal-100/90">
+            No asking prices. No cash top-ups. Publish your first listing as a guest in under 60 seconds.
+          </p>
         </div>
       </section>
 
-      {/* 5. RECENTLY LISTED */}
-      <section className="mx-auto max-w-7xl px-4">
-        <div className="flex items-end justify-between mb-6">
+      {/* 5.2 INTERACTIVE EXCHANGE INSPIRATION (I HAVE ↔ I NEED) */}
+      <section className="mx-auto -mt-8 max-w-6xl px-4">
+        <ExchangeInspirationWidget listings={activeListings} />
+      </section>
+
+      {/* 5.3 "WHAT DO YOU HAVE?" & 5.4 "WHAT DO YOU NEED?" CONVERSION SECTIONS */}
+      <section className="mx-auto grid max-w-7xl gap-6 px-4 lg:grid-cols-2">
+        <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">Recently Listed EXs</h2>
-            <p className="text-xs text-slate-600 sm:text-sm">Every listing shows up to 3 preferred exchange options—never a price.</p>
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              What Do You Have?
+            </span>
+            <h2 className="font-display mt-2 text-2xl font-extrabold text-slate-900">
+              That thing sitting unused in your home might be exactly what someone else needs.
+            </h2>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {UNUSED_EXAMPLES.map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="mt-7">
+            <Link
+              href="/list"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-extrabold text-white transition hover:bg-teal-700"
+            >
+              List What I Have <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-3xl bg-slate-900 p-7 text-white shadow-sm sm:p-8">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+              What Do You Need?
+            </span>
+            <h2 className="font-display mt-2 text-2xl font-extrabold">
+              Stop limiting your options to buying. Discover what people are willing to exchange.
+            </h2>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {NEED_EXAMPLES.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5 text-xs font-semibold text-slate-100 transition hover:bg-white/15"
+                >
+                  <span className="truncate">{item.label}</span>
+                  <Search className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="mt-7">
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-3 text-xs font-extrabold text-slate-950 transition hover:bg-teal-400"
+            >
+              Explore Available Exchanges <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 5.5 REAL EXCHANGE POSSIBILITIES */}
+      <section className="mx-auto max-w-7xl px-4">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-extrabold text-slate-900">
+              Real Exchange Possibilities
+            </h2>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+              Recently listed products, services, and assets—each showing preferred exchange options instead of prices.
+            </p>
           </div>
           <Link href="/explore" className="text-xs font-bold text-teal-700 hover:underline">
             Explore all →
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {recentListings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+
+        {recentListings.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <p className="text-sm font-bold text-slate-800">Be among the first to spark an exchange.</p>
+            <Link
+              href="/list"
+              className="mt-4 inline-flex rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Publish First Listing
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {recentListings.map((listing) => (
+              <ListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* 6. WHAT PEOPLE ARE LOOKING FOR */}
+      {/* 5.7 FOUR-STEP HOW IT WORKS */}
       <section className="mx-auto max-w-7xl px-4">
-        <div className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
-          <h2 className="text-xl font-extrabold sm:text-2xl">What People Are Looking For</h2>
-          <p className="mt-1 text-xs text-slate-300 sm:text-sm">
-            Live exchange wishlists from active listings. Have one of these? Make an EX proposal.
-          </p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {wishlistItems.map((w, idx) => (
-              <Link
-                key={`${w.id}-${idx}`}
-                href={`/exchange?target=${w.id}`}
-                className="rounded-xl bg-white/10 p-3.5 transition hover:bg-white/15"
-              >
-                <span className="block text-xs font-bold text-amber-300">Wanted: {w.targetTitle}</span>
-                <span className="mt-1 block truncate text-xs text-slate-200">
-                  Offering: {w.offeredTitle}
-                </span>
-                <span className="mt-1 block text-[10px] text-slate-400">{w.city}</span>
-              </Link>
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 sm:p-10">
+          <div className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+                Simple 4-Step Process
+              </span>
+              <h2 className="font-display mt-1 text-2xl font-extrabold text-slate-900">
+                How LOCK IN EXCHANGE Works
+              </h2>
+            </div>
+            <Link href="/how-it-works" className="text-xs font-bold text-teal-700 hover:underline">
+              Read full guide & FAQs →
+            </Link>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                step: '01',
+                title: 'List what you have',
+                body: 'Add an item, service, skill, or asset you are willing to exchange—no account required to start.',
+              },
+              {
+                step: '02',
+                title: 'Tell us what you want',
+                body: 'Select up to three preferred exchange options, or stay open to creative alternative offers.',
+              },
+              {
+                step: '03',
+                title: 'Connect and negotiate',
+                body: 'Send an exchange proposal, counteroffer, and communicate privately with contact privacy by default.',
+              },
+              {
+                step: '04',
+                title: 'Complete the exchange',
+                body: 'Agree on details, arrange the handoff, and independently confirm completion to earn EXs.',
+              },
+            ].map((s) => (
+              <div key={s.step} className="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200/70">
+                <span className="font-display text-2xl font-black text-teal-600">{s.step}</span>
+                <h3 className="mt-2 text-sm font-extrabold text-slate-900">{s.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{s.body}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 7 & 8. COMMUNITY EXCHANGE & BUSINESS EXCHANGE */}
+      {/* 5.8 COMMUNITY & BUSINESS EXCHANGE */}
       <section className="mx-auto grid max-w-7xl gap-6 px-4 md:grid-cols-2">
         <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
             <Users className="h-3.5 w-3.5" /> Community Exchange
           </span>
-          <h3 className="mt-3 text-xl font-extrabold text-slate-900">
-            For Individuals, Families, Students & Freelancers
+          <h3 className="font-display mt-3 text-xl font-extrabold text-slate-900">
+            For Individuals, Families, Students & Professionals
           </h3>
           <p className="mt-2 text-sm text-slate-600">
-            Swap household possessions, electronics, books, and personal skills locally. Build trust
-            and earn individual EXs.
+            Give unused possessions a second life and turn personal skills into practical value
+            within trusted local communities.
           </p>
           <Link
             href="/community-exchange"
-            className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:underline"
+            className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline"
           >
-            Enter Community Exchange <ArrowRight className="h-4 w-4" />
+            Enter Community Exchange <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -195,130 +252,107 @@ export default function HomePage() {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
             <Building2 className="h-3.5 w-3.5" /> Business Exchange
           </span>
-          <h3 className="mt-3 text-xl font-extrabold text-slate-900">
-            For Companies, Agencies, Retailers & Hospitality
+          <h3 className="font-display mt-3 text-xl font-extrabold text-slate-900">
+            For Companies Exchanging Inventory, Equipment & Services
           </h3>
           <p className="mt-2 text-sm text-slate-600">
-            Exchange marketing for photography, venue access for event management, or surplus
-            inventory for equipment—completely cashless.
+            Trade surplus equipment, venue access, creative production, or professional capabilities
+            directly with verified business partners.
           </p>
           <Link
             href="/business-exchange"
-            className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-amber-700 hover:underline"
+            className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:underline"
           >
-            Enter Business Exchange <ArrowRight className="h-4 w-4" />
+            Enter Business Exchange <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>
 
-      {/* 9 & 10. EX CHANGEABLE EVENTS & EX CHANGEABLE SCHOOL */}
-      <section className="mx-auto grid max-w-7xl gap-6 px-4 md:grid-cols-2">
-        <div className="rounded-3xl bg-teal-50 p-7 ring-1 ring-teal-200">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-800">
-            <Calendar className="h-4 w-4" /> EX Changeable
-          </span>
-          <h3 className="mt-2 text-xl font-extrabold text-slate-900">
-            Where the Digital Exchange Comes to Life
-          </h3>
-          <p className="mt-2 text-sm text-slate-700">
-            Join physical community exchange markets or apply to organise an approved EX Changeable
-            edition in your city.
-          </p>
-          <Link href="/ex-changeable" className="mt-4 inline-block text-sm font-bold text-teal-800 hover:underline">
-            Discover Upcoming Markets →
+      {/* 5.9 EX CHANGEABLE (WITH NESTED SCHOOL) + 5.10 EXs + 5.11 FOUNDING EXCHANGERS */}
+      <section className="mx-auto grid max-w-7xl gap-6 px-4 lg:grid-cols-3">
+        <div className="rounded-3xl bg-teal-50 p-7 ring-1 ring-teal-200 flex flex-col justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-800">
+              <Calendar className="h-4 w-4" /> EX Changeable
+            </span>
+            <h3 className="font-display mt-2 text-xl font-extrabold text-slate-900">
+              Physical Markets & School Programme
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-700">
+              Meet neighbours at live EX Changeable markets or join the supervised{' '}
+              <strong>EX Changeable School</strong> programme for student book and gear swaps.
+            </p>
+          </div>
+          <Link href="/ex-changeable" className="mt-5 inline-block text-xs font-bold text-teal-800 hover:underline">
+            Explore Events & School Programme →
           </Link>
         </div>
 
-        <div className="rounded-3xl bg-amber-50 p-7 ring-1 ring-amber-200">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
-            <GraduationCap className="h-4 w-4" /> EX Changeable School
-          </span>
-          <h3 className="mt-2 text-xl font-extrabold text-slate-900">
-            Exchange. Reuse. Learn. Repeat.
-          </h3>
-          <p className="mt-2 text-sm text-slate-700">
-            Safe, coordinator-supervised student clubs for exchanging textbooks, stationery, and
-            sports gear with strict child safeguarding.
-          </p>
-          <Link href="/school" className="mt-4 inline-block text-sm font-bold text-amber-800 hover:underline">
-            Explore School Programme →
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 flex flex-col justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
+              <Award className="h-4 w-4" /> EXs Recognition
+            </span>
+            <h3 className="font-display mt-2 text-xl font-extrabold text-slate-900">
+              Earn EXs for Genuine Exchanges
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Non-monetary recognition points credited when both parties confirm a real exchange.
+              Unlock badges and track your auditable ledger.
+            </p>
+          </div>
+          <Link href="/exs" className="mt-5 inline-block text-xs font-bold text-teal-700 hover:underline">
+            View EXs & Achievements →
           </Link>
         </div>
-      </section>
 
-      {/* 11 & 12. HOW IT WORKS & EXs REWARDS */}
-      <section className="mx-auto max-w-7xl px-4">
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 sm:p-10">
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">How LOCK IN EXCHANGE Works</h2>
-              <ol className="mt-4 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white">1</span>
-                  <span><strong>List in Seconds:</strong> Post a product, service, skill, or property with up to 3 preferred exchange options.</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white">2</span>
-                  <span><strong>Propose & Counteroffer:</strong> Send an EX proposal and negotiate in private in-app chat.</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white">3</span>
-                  <span><strong>Lock In & Earn EXs:</strong> Both parties independently confirm completion and earn non-monetary EXs recognition points.</span>
-                </li>
-              </ol>
-            </div>
-
-            <div className="rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
-              <div className="flex items-center gap-2 text-amber-600">
-                <Award className="h-5 w-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">EXs Rewards Economy</span>
+        <div className="rounded-3xl bg-slate-900 p-7 text-white flex flex-col justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+              <Sparkles className="h-4 w-4" /> Founding Community
+            </span>
+            <h3 className="font-display mt-2 text-xl font-extrabold">
+              First 1,000 Founding Exchangers
+            </h3>
+            <p className="mt-2 text-xs text-slate-300">
+              Earned through verified participation—never purchased.
+            </p>
+            <div className="mt-4 space-y-1.5">
+              <div className="flex justify-between text-[11px] font-bold">
+                <span>{store.foundingExchangersCount} Verified</span>
+                <span>1,000 Goal</span>
               </div>
-              <h3 className="mt-2 text-lg font-extrabold text-slate-900">
-                &ldquo;How many EXs do you have?&rdquo;
-              </h3>
-              <p className="mt-2 text-sm text-slate-600">
-                EXs are permanent, auditable recognition points earned by completing real exchanges,
-                attending EX Changeable markets, and contributing to your community. Never money,
-                never sold.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {['First EX', 'EX Explorer', 'EX Champion', 'EX Legend'].map((b) => (
-                  <span key={b} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700 ring-1 ring-slate-200">
-                    {b}
-                  </span>
-                ))}
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full rounded-full bg-amber-400"
+                  style={{ width: `${Math.min(100, (store.foundingExchangersCount / 1000) * 100)}%` }}
+                />
               </div>
-              <Link href="/exs" className="mt-4 inline-block text-xs font-bold text-teal-700 hover:underline">
-                View EXs Ledger & Achievements →
-              </Link>
             </div>
           </div>
+          <Link href="/founding-exchangers" className="mt-5 inline-block text-xs font-bold text-amber-300 hover:underline">
+            View Eligibility & Benefits →
+          </Link>
         </div>
       </section>
 
-      {/* 14 & 15. EXCHANGE STORIES & TRUST */}
-      <section className="mx-auto max-w-7xl px-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <Repeat className="h-5 w-5 text-teal-600" />
-            <h4 className="mt-2 text-sm font-bold">Zero-Cash Commitment</h4>
-            <p className="mt-1 text-xs text-slate-600">
-              No asking prices, no cash differences, and no monetary valuation fields anywhere in our database.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <ShieldCheck className="h-5 w-5 text-teal-600" />
-            <h4 className="mt-2 text-sm font-bold">Privacy by Default</h4>
-            <p className="mt-1 text-xs text-slate-600">
-              Contact details stay hidden until you explicitly press &ldquo;SHARE MY INFO&rdquo; inside chat.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <Sparkles className="h-5 w-5 text-amber-500" />
-            <h4 className="mt-2 text-sm font-bold">Global & Multilingual</h4>
-            <p className="mt-1 text-xs text-slate-600">
-              Built for Nepal and the world with English & नेपाली support and country-aware rules.
-            </p>
+      {/* 5.12 FINAL CONVERSION SECTION */}
+      <section className="mx-auto max-w-5xl px-4">
+        <div className="rounded-3xl bg-teal-700 px-6 py-12 text-center text-white shadow-lg sm:px-12">
+          <h2 className="font-display text-2xl font-extrabold sm:text-3xl">
+            You already have something someone needs. What are you waiting for?
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-teal-100">
+            Start with one item, one skill, or one service. Your next opportunity might already be
+            waiting on LOCK IN EXCHANGE.
+          </p>
+          <div className="mt-6">
+            <Link
+              href="/list"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-md transition hover:bg-amber-300"
+            >
+              Start Your First Exchange <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>

@@ -1,19 +1,15 @@
 import Link from 'next/link';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-slate-900 pb-24 text-slate-300 lg:pb-10">
+    <footer className="border-t border-slate-200 bg-slate-950 pb-24 text-slate-300 lg:pb-10">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 text-xs font-black text-slate-950">
-              EX
-            </span>
-            <span className="text-sm font-extrabold text-white">LOCK IN EXCHANGE</span>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-400">
-            Have Something. Need Something. Lock In an Exchange. A global, cashless barter-first
-            ecosystem where value is exchanged directly without money.
+          <BrandLogo variant="horizontal" theme="dark" />
+          <p className="mt-4 text-xs leading-relaxed text-slate-400">
+            Have Something. Need Something. Exchange Something. An exchange-first ecosystem where
+            the first question is &ldquo;What can we exchange?&rdquo;
           </p>
         </div>
 
@@ -23,18 +19,18 @@ export function Footer() {
             <li><Link href="/community-exchange" className="hover:text-white">Community Exchange</Link></li>
             <li><Link href="/business-exchange" className="hover:text-white">Business Exchange</Link></li>
             <li><Link href="/ex-changeable" className="hover:text-white">EX Changeable Markets</Link></li>
-            <li><Link href="/school" className="hover:text-white">EX Changeable School</Link></li>
-            <li><Link href="/exs" className="hover:text-white">EXs Rewards Economy</Link></li>
+            <li><Link href="/ex-changeable#school" className="hover:text-white">EX Changeable School</Link></li>
+            <li><Link href="/exs" className="hover:text-white">EXs & Achievements</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Participate</h4>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Learn & Discover</h4>
           <ul className="mt-3 space-y-2 text-xs">
-            <li><Link href="/list" className="hover:text-white">Guest Listing (No Account)</Link></li>
-            <li><Link href="/explore" className="hover:text-white">Explore Exchanges</Link></li>
+            <li><Link href="/how-it-works" className="hover:text-white">How It Works & FAQs</Link></li>
+            <li><Link href="/about" className="hover:text-white">About LOCK IN EXCHANGE</Link></li>
+            <li><Link href="/list" className="hover:text-white">List What I Have (Guest Ready)</Link></li>
             <li><Link href="/founding-exchangers" className="hover:text-white">First 1,000 Founding Exchangers</Link></li>
-            <li><Link href="/admin" className="hover:text-white">Administration Panel</Link></li>
           </ul>
         </div>
 
@@ -51,7 +47,7 @@ export function Footer() {
 
       <div className="border-t border-slate-800 px-4 py-5 text-center text-[11px] text-slate-500">
         © {new Date().getFullYear()} LOCK IN EXCHANGE (lockinexchange.com). Non-custodial barter
-        platform. No cash buying, selling, or monetary settlement.
+        ecosystem. No cash buying, selling, or monetary settlement.
       </div>
     </footer>
   );

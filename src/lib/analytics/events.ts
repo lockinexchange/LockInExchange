@@ -1,0 +1,58 @@
+export type FunnelEventName =
+  | 'view_item'
+  | 'search'
+  | 'select_content'
+  | 'view_category'
+  | 'begin_listing'
+  | 'complete_listing'
+  | 'guest_listing_published'
+  | 'registration_completed'
+  | 'login'
+  | 'exchange_offer_sent'
+  | 'exchange_offer_received'
+  | 'exchange_offer_accepted'
+  | 'counteroffer_created'
+  | 'exchange_completed'
+  | 'event_registration'
+  | 'social_referral';
+
+const FORBIDDEN_PII_KEYS = new Set([
+  'email',
+  'contactEmail',
+  'phone',
+  'contactPhone',
+  'token',
+  'rawToken',
+  'managementToken',
+  'password',
+  'message',
+  'body',
+  'address',
+  'childName',
+  'studentName',
+]);
+
+export function sanitizeAnalyticsPayload(
+  params: Record<string, string | number | boolean | undefined>
+): Record<string, string | number | boolean> {
+  const clean: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined) continue;
+    if (FORBIDDEN_PII_KEYS.has(k)) continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
+export function trackEvent(
+  eventName: FunnelEventName,
+  params: Record<string, string | number | boolean | undefined> = {}
+): void {
+  const safeParams = sanitizeAnalyticsPayload(params);
+  if (typeof window !== 'undefined') {
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+    if (typeof w.gtag === 'function') {
+      w.gtag('event', eventName, safeParams);
+    }
+  }
+}

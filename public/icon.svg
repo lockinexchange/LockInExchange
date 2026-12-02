@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0F172A"/>
+  <!-- Interlocking reciprocal X exchange mark -->
+  <path d="M17 19L30 32L17 45" stroke="#14B8A6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 45L34 32L47 19" stroke="#F59E0B" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Locking center nexus -->
+  <rect x="28.5" y="28.5" width="7" height="7" rx="1.8" transform="rotate(45 32 32)" fill="#FFFFFF"/>
+</svg>

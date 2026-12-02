@@ -4,6 +4,8 @@ import { store } from '@/lib/data/store';
 import { hasPermission } from '@/lib/auth/rbac';
 import { renderExNotification } from '@/lib/notifications/templates';
 import { getUnlockedAchievements } from '@/lib/ex-rewards/ledger';
+import { sanitizeAnalyticsPayload } from '@/lib/analytics/events';
+import { getSocialAccountStatuses } from '@/lib/social/manager';
 
 describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () => {
   it('enforces the non-negotiable zero-cash rule by rejecting monetary fields', () => {
@@ -115,5 +117,20 @@ describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () =>
     const notif = renderExNotification('ex_points', { points: 100 });
     expect(notif.title).toBe('EXs Earned!');
     expect(notif.body).toContain('100 EXs');
+  });
+
+  it('strips all PII fields before analytics dispatch and reports honest social OAuth status', () => {
+    const clean = sanitizeAnalyticsPayload({
+      category: 'electronics',
+      email: 'secret@example.com',
+      phone: '+977-9800000000',
+      rawToken: 'abc123',
+      listingId: 'lst-1',
+    });
+    expect(clean).toEqual({ category: 'electronics', listingId: 'lst-1' });
+
+    const accounts = getSocialAccountStatuses();
+    expect(accounts.length).toBe(5);
+    expect(accounts.every((a) => a.connectionStatus === 'blocked_missing_credentials')).toBe(true);
   });
 });

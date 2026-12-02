@@ -23,11 +23,11 @@ export function ListingCard({ listing }: { listing: Listing }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+      <Link href={`/listings/${listing.id}`} className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
-          alt={listing.title}
+          alt={`${listing.title} available for exchange in ${listing.city}`}
           loading="lazy"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
@@ -47,18 +47,24 @@ export function ListingCard({ listing }: { listing: Listing }) {
             Guest EX
           </span>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
-          <span className="font-medium text-teal-700">{listing.categoryName}</span>
+          <Link href={`/explore/${listing.categorySlug}`} className="font-medium text-teal-700 hover:underline">
+            {listing.categoryName}
+          </Link>
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3" />
             {listing.city}, {listing.countryCode}
           </span>
         </div>
 
-        <h3 className="line-clamp-2 text-base font-bold text-slate-900">{listing.title}</h3>
+        <Link href={`/listings/${listing.id}`}>
+          <h3 className="line-clamp-2 text-base font-bold text-slate-900 group-hover:text-teal-700">
+            {listing.title}
+          </h3>
+        </Link>
         <p className="mt-1 line-clamp-2 text-xs text-slate-600">{listing.description}</p>
 
         {/* Preferred Exchange Options (Max 3, Zero Price!) */}

@@ -8,68 +8,170 @@ import {
   PlusCircle,
   ArrowLeftRight,
   User,
-  Sparkles,
+  Search,
+  ChevronDown,
   Globe,
+  Layers,
+  Wrench,
+  MapPin,
+  Sparkles,
+  Users,
+  MessageSquare,
+  Award,
+  Settings,
   ShieldCheck,
+  LogOut,
+  Clock,
 } from 'lucide-react';
 import { useState } from 'react';
-import { DICTIONARIES, SupportedLocale } from '@/lib/i18n/dictionaries';
+import { BrandLogo } from '@/components/BrandLogo';
+import { SupportedLocale } from '@/lib/i18n/dictionaries';
 
 export function Navbar() {
   const pathname = usePathname();
   const [locale, setLocale] = useState<SupportedLocale>('en');
-  const t = DICTIONARIES[locale];
-
-  const desktopLinks = [
-    { href: '/', label: t.nav.home },
-    { href: '/explore', label: t.nav.explore },
-    { href: '/community-exchange', label: t.nav.community },
-    { href: '/business-exchange', label: t.nav.business },
-    { href: '/ex-changeable', label: t.nav.events },
-    { href: '/school', label: t.nav.school },
-    { href: '/exs', label: t.nav.exs },
-  ];
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-sm font-black tracking-tight text-white shadow-sm">
-              EX
+          {/* LEFT: Clean Brand Logo (No slogan beside logo) */}
+          <Link href="/" className="shrink-0" aria-label="LOCK IN EXCHANGE Home">
+            <span className="hidden sm:inline-flex">
+              <BrandLogo variant="horizontal" theme="light" />
             </span>
-            <div className="leading-tight">
-              <span className="block text-sm font-extrabold tracking-tight text-slate-900">
-                LOCK IN EXCHANGE
-              </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-teal-700">
-                {t.noCashBadge}
-              </span>
-            </div>
+            <span className="inline-flex sm:hidden">
+              <BrandLogo variant="compact" theme="light" />
+            </span>
           </Link>
 
-          <nav className="hidden items-center gap-5 lg:flex">
-            {desktopLinks.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`text-sm font-medium transition-colors ${
-                    active ? 'text-teal-700 font-semibold' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          {/* CENTRE: Simplified 4-Item Desktop Navigation */}
+          <nav aria-label="Primary Navigation" className="hidden items-center gap-7 lg:flex">
+            {/* Explore Mega-Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setExploreOpen(true)}
+              onMouseLeave={() => setExploreOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setExploreOpen((v) => !v)}
+                className={`inline-flex items-center gap-1 py-1 text-sm font-medium transition-colors ${
+                  pathname.startsWith('/explore') || pathname === '/community-exchange'
+                    ? 'font-semibold text-teal-700'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Explore
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+
+              {exploreOpen && (
+                <div className="absolute left-0 top-full w-[420px] pt-2">
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                    <Link
+                      href="/community-exchange"
+                      onClick={() => setExploreOpen(false)}
+                      className="flex items-start gap-2.5 rounded-xl p-2.5 hover:bg-slate-50"
+                    >
+                      <Users className="mt-0.5 h-4 w-4 text-teal-600" />
+                      <div>
+                        <span className="block text-xs font-bold text-slate-900">Community Exchange</span>
+                        <span className="block text-[11px] text-slate-500">Individuals, families & local swaps</span>
+                      </div>
+                    </Link>
+                    <Link
+                      href="/explore/electronics-technology"
+                      onClick={() => setExploreOpen(false)}
+                      className="flex items-start gap-2.5 rounded-xl p-2.5 hover:bg-slate-50"
+                    >
+                      <Layers className="mt-0.5 h-4 w-4 text-teal-600" />
+                      <div>
+                        <span className="block text-xs font-bold text-slate-900">Products & Items</span>
+                        <span className="block text-[11px] text-slate-500">Electronics, bikes, books & home</span>
+                      </div>
+                    </Link>
+                    <Link
+                      href="/explore/it-technology-services"
+                      onClick={() => setExploreOpen(false)}
+                      className="flex items-start gap-2.5 rounded-xl p-2.5 hover:bg-slate-50"
+                    >
+                      <Wrench className="mt-0.5 h-4 w-4 text-teal-600" />
+                      <div>
+                        <span className="block text-xs font-bold text-slate-900">Services & Skills</span>
+                        <span className="block text-[11px] text-slate-500">Design, tutoring, dev & trades</span>
+                      </div>
+                    </Link>
+                    <Link
+                      href="/explore/land-property"
+                      onClick={() => setExploreOpen(false)}
+                      className="flex items-start gap-2.5 rounded-xl p-2.5 hover:bg-slate-50"
+                    >
+                      <MapPin className="mt-0.5 h-4 w-4 text-teal-600" />
+                      <div>
+                        <span className="block text-xs font-bold text-slate-900">Property & Assets</span>
+                        <span className="block text-[11px] text-slate-500">Land, houses & equipment</span>
+                      </div>
+                    </Link>
+                    <Link
+                      href="/explore"
+                      onClick={() => setExploreOpen(false)}
+                      className="col-span-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5" /> Browse Recently Added & Local Exchanges
+                      </span>
+                      <span>→</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/how-it-works"
+              className={`text-sm font-medium transition-colors ${
+                pathname === '/how-it-works' ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              How It Works
+            </Link>
+
+            <Link
+              href="/ex-changeable"
+              className={`text-sm font-medium transition-colors ${
+                pathname === '/ex-changeable' ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              EX Changeable
+            </Link>
+
+            <Link
+              href="/business-exchange"
+              className={`text-sm font-medium transition-colors ${
+                pathname === '/business-exchange' ? 'font-semibold text-teal-700' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Business Exchange
+            </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          {/* RIGHT: Search Icon, Primary CTA, Profile Avatar Dropdown */}
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/explore"
+              aria-label="Search exchanges"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              <Search className="h-4 w-4" />
+            </Link>
+
             <button
               type="button"
               onClick={() => setLocale((prev) => (prev === 'en' ? 'ne' : 'en'))}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="hidden items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
               aria-label="Switch language"
             >
               <Globe className="h-3.5 w-3.5 text-teal-600" />
@@ -77,35 +179,68 @@ export function Navbar() {
             </button>
 
             <Link
-              href="/exs"
-              className="hidden items-center gap-1 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200 sm:inline-flex"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              150 EXs
-            </Link>
-
-            <Link
               href="/list"
-              className="hidden rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-700 sm:inline-flex"
+              className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700"
             >
-              + New EX
+              Start an Exchange
             </Link>
 
-            <Link
-              href="/profile"
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:inline-flex"
-            >
-              <User className="h-3.5 w-3.5" />
-              {t.nav.account}
-            </Link>
+            {/* Profile Icon Dropdown (No "My Account" text) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                aria-label="Profile menu"
+                aria-expanded={profileOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-900 text-xs font-bold text-white shadow-sm transition hover:ring-2 hover:ring-teal-500"
+              >
+                <User className="h-4 w-4" />
+              </button>
 
-            <Link
-              href="/admin"
-              title="Central Admin Panel"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <ShieldCheck className="h-4 w-4" />
-            </Link>
+              {profileOpen && (
+                <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="text-xs font-bold text-slate-900">Aarav Shrestha</p>
+                    <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+                      <Sparkles className="h-3 w-3" /> 150 EXs · Founding Exchanger
+                    </p>
+                  </div>
+                  <div className="py-1 text-xs">
+                    {[
+                      { href: '/profile', label: 'My Profile', icon: User },
+                      { href: '/explore', label: 'My Listings', icon: Layers },
+                      { href: '/exchange', label: 'My Exchange Offers', icon: ArrowLeftRight },
+                      { href: '/exchange', label: 'Messages', icon: MessageSquare },
+                      { href: '/exs', label: 'EXs & Achievements', icon: Award },
+                      { href: '/profile', label: 'Settings', icon: Settings },
+                      { href: '/admin', label: 'Admin Panel', icon: ShieldCheck },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          <Icon className="h-3.5 w-3.5 text-slate-400" />
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Log Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -128,7 +263,7 @@ export function Navbar() {
           <Link
             href="/explore"
             className={`flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium ${
-              pathname === '/explore' ? 'text-teal-600' : 'text-slate-500'
+              pathname.startsWith('/explore') ? 'text-teal-600' : 'text-slate-500'
             }`}
           >
             <Compass className="h-5 w-5" />
@@ -150,7 +285,7 @@ export function Navbar() {
             }`}
           >
             <ArrowLeftRight className="h-5 w-5" />
-            <span>Exchange</span>
+            <span>Offers</span>
           </Link>
           <Link
             href="/profile"
