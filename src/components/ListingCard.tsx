@@ -1,0 +1,110 @@
+import Link from 'next/link';
+import { ArrowLeftRight, Building2, MapPin, Sparkles, UserCheck } from 'lucide-react';
+import { Listing } from '@/lib/types';
+
+const LISTING_TYPE_LABELS: Record<string, string> = {
+  physical_product: 'Product',
+  household_possession: 'Household',
+  professional_service: 'Pro Service',
+  personal_skill: 'Skill',
+  business_service: 'B2B Service',
+  equipment: 'Equipment',
+  land: 'Land',
+  house: 'House',
+  commercial_property: 'Commercial',
+  agricultural_asset: 'Agricultural',
+  other_asset: 'Asset',
+};
+
+export function ListingCard({ listing }: { listing: Listing }) {
+  const image =
+    listing.mediaUrls[0] ||
+    'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80';
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={image}
+          alt={listing.title}
+          loading="lazy"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            {LISTING_TYPE_LABELS[listing.listingType] || 'Exchange'}
+          </span>
+          {listing.division === 'business' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950">
+              <Building2 className="h-3 w-3" />
+              Business EX
+            </span>
+          )}
+        </div>
+        {listing.isGuestListing && (
+          <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-slate-700">
+            Guest EX
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
+          <span className="font-medium text-teal-700">{listing.categoryName}</span>
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3" />
+            {listing.city}, {listing.countryCode}
+          </span>
+        </div>
+
+        <h3 className="line-clamp-2 text-base font-bold text-slate-900">{listing.title}</h3>
+        <p className="mt-1 line-clamp-2 text-xs text-slate-600">{listing.description}</p>
+
+        {/* Preferred Exchange Options (Max 3, Zero Price!) */}
+        <div className="mt-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-100">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="inline-flex items-center gap-1 text-teal-700">
+              <ArrowLeftRight className="h-3 w-3" />
+              Wants in Exchange
+            </span>
+            {listing.openToOtherOffers && (
+              <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">
+                Open to Offers
+              </span>
+            )}
+          </div>
+          <ul className="space-y-1 text-xs text-slate-700">
+            {listing.preferences.slice(0, 3).map((pref) => (
+              <li key={pref.slotNumber} className="flex items-center gap-1.5 truncate">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-800">
+                  {pref.slotNumber}
+                </span>
+                <span className="truncate font-medium">{pref.targetTitle}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+            <UserCheck className="h-3.5 w-3.5 text-teal-600" />
+            <span className="font-medium">{listing.ownerDisplayName}</span>
+            {listing.ownerBadge && (
+              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                <Sparkles className="h-2.5 w-2.5" />
+                {listing.ownerBadge}
+              </span>
+            )}
+          </div>
+          <Link
+            href={`/exchange?target=${listing.id}`}
+            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-teal-700"
+          >
+            Make Offer
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --ex-emerald: #0d9488;
+  --ex-emerald-dark: #0f766e;
+  --ex-amber: #f59e0b;
+  --ex-slate: #0f172a;
+  --ex-bg: #f8fafc;
+  --ex-surface: #ffffff;
+  --ex-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--ex-bg);
+  color: var(--ex-slate);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ex-gradient-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #0d9488 100%);
+}
+
+.ex-badge-glow {
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 4px 14px rgba(245, 158, 11, 0.18);
+}
