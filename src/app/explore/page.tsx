@@ -89,11 +89,10 @@ export default function ExplorePage() {
               key={tab.label}
               type="button"
               onClick={() => setIntention(tab.id as '' | 'EXCHANGE' | 'GIVE_AWAY')}
-              className={`rounded-lg px-3.5 py-2 transition ${
-                intention === tab.id
-                  ? 'bg-[#0B1120] text-white'
-                  : 'text-slate-600 hover:text-[#0B1120]'
-              }`}
+              className={`rounded-lg px-3.5 py-2 transition ${intention === tab.id
+                ? 'bg-[#0B1120] text-white'
+                : 'text-slate-600 hover:text-[#0B1120]'
+                }`}
             >
               {tab.label}
             </button>
@@ -168,11 +167,10 @@ export default function ExplorePage() {
           <button
             type="button"
             onClick={() => setSavedOnly((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 font-bold transition ${
-              savedOnly
-                ? 'border-[#FF5733] bg-[#FF5733]/10 text-[#FF5733]'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
+            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 font-bold transition ${savedOnly
+              ? 'border-[#FF5733] bg-[#FF5733]/10 text-[#FF5733]'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
           >
             <Bookmark className="h-3.5 w-3.5" /> Saved ({savedIds.length})
           </button>
