@@ -5,9 +5,10 @@ import { hasPermission } from '@/lib/auth/rbac';
 import { renderExNotification } from '@/lib/notifications/templates';
 import { getUnlockedAchievements } from '@/lib/ex-rewards/ledger';
 import { sanitizeAnalyticsPayload } from '@/lib/analytics/events';
-import { getSocialAccountStatuses } from '@/lib/social/manager';
+import { getSocialAccountStatuses, validateSocialPostForPlatform } from '@/lib/social/manager';
 import { BRAND } from '@/lib/brand/config';
 import { canTransitionVaultStatus, isPhysicallyInVault } from '@/lib/vault/state-machine';
+import { computeExchangeMatches } from '@/lib/matching/engine';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
   it('centralizes brand identity around EXCHANGE and ExP without hardcoded Lock In', () => {
@@ -141,5 +142,62 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     const accounts = getSocialAccountStatuses();
     expect(accounts.length).toBe(5);
     expect(accounts.every((a) => a.connectionStatus === 'blocked_missing_credentials')).toBe(true);
+  });
+
+  it('supports Give Away workflow, Exchange <-> Give Away switching, reciprocal matching, and social format validation', () => {
+    // 1. Reciprocal Direct Match between lst-1 (MacBook wanting Bike) and lst-6 (Bike wanting MacBook)
+    const matches = computeExchangeMatches(store.listings);
+    const direct = matches.filter((m) => m.matchKind === 'direct_match');
+    expect(direct.length).toBeGreaterThanOrEqual(1);
+
+    // 2. Give Away workflow: request -> select recipient (reserves item) -> block intention switch -> dual confirm -> ExP
+    const req = store.requestGiveaway({
+      listingId: 'lst-give-1',
+      requesterId: 'usr-maya',
+      requesterName: 'Maya Gurung',
+      note: 'For our student study room',
+    });
+    expect(req.status).toBe('requested');
+
+    const reserved = store.selectGiveawayRecipient(req.id, 'usr-aarav');
+    expect(reserved.status).toBe('selected_reserved');
+
+    // Cannot switch intention once reserved!
+    expect(() =>
+      store.switchListingIntention({
+        listingId: 'lst-give-1',
+        actorId: 'usr-aarav',
+        targetIntention: 'EXCHANGE',
+        preferences: [{ slotNumber: 1, categorySlug: 'books-education', targetTitle: 'Books' }],
+      })
+    ).toThrow(/Cannot switch listing intention/i);
+
+    const c1 = store.confirmGiveawayCompletion(req.id, 'usr-aarav');
+    expect(c1.expAwarded).toBe(0);
+    const c2 = store.confirmGiveawayCompletion(req.id, 'usr-maya');
+    expect(c2.request.status).toBe('completed');
+    expect(c2.expAwarded).toBe(100);
+
+    // 3. Exchange -> Give Away switch works cleanly on an active unreserved listing
+    const switched = store.switchListingIntention({
+      listingId: 'lst-5',
+      actorId: 'usr-sita',
+      targetIntention: 'GIVE_AWAY',
+      giveawayAllocationMethod: 'prioritise_schools',
+    });
+    expect(switched.listingIntention).toBe('GIVE_AWAY');
+    expect(switched.preferences).toEqual([]);
+
+    // 4. Social Media per-platform format validation
+    const igErrs = validateSocialPostForPlatform(
+      { contentType: 'text', caption: 'Hello', hasMedia: false },
+      'instagram'
+    );
+    expect(igErrs.length).toBe(1);
+    const ytErrs = validateSocialPostForPlatform(
+      { contentType: 'image', caption: 'Hello', hasMedia: true },
+      'youtube'
+    );
+    expect(ytErrs.length).toBe(1);
   });
 });

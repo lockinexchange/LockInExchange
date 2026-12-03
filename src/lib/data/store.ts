@@ -3,7 +3,10 @@ import {
   ExChangeableEvent,
   ExLedgerEntry,
   ExchangeProposal,
+  GiveawayAllocationMethod,
   Listing,
+  ListingIntention,
+  PreferredExchangeOption,
   ProposalStatus,
 } from '@/lib/types';
 import { generateGuestToken, isGuestTokenValid } from '@/lib/auth/guest-token';
@@ -70,6 +73,30 @@ export interface NotificationItem {
   channel: string;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface GiveawayRequest {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  giverId: string;
+  requesterId: string;
+  requesterName: string;
+  note?: string;
+  status: 'requested' | 'selected_reserved' | 'declined' | 'completed' | 'cancelled';
+  giverConfirmedAt: string | null;
+  recipientConfirmedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IntentionSwitchRecord {
+  id: string;
+  listingId: string;
+  fromIntention: ListingIntention;
+  toIntention: ListingIntention;
+  actorId: string;
+  timestamp: string;
 }
 
 const SEED_LISTINGS: Listing[] = [
@@ -263,6 +290,70 @@ const SEED_LISTINGS: Listing[] = [
     viewCount: 189,
     createdAt: '2026-12-02T07:45:00Z',
   },
+  {
+    id: 'lst-give-1',
+    ownerId: 'usr-aarav',
+    ownerDisplayName: 'Aarav Shrestha',
+    ownerBadge: 'Founding Exchanger',
+    isGuestListing: false,
+    division: 'community',
+    listingIntention: 'GIVE_AWAY',
+    giveawayAllocationMethod: 'owner_selects_recipient',
+    collectionInstructions: 'Pickup from Patan, Lalitpur on weekend mornings.',
+    custodyStatus: 'NOT_APPLICABLE',
+    title: 'Solid Wood Student Study Desk & Chair (Free Give Away)',
+    description:
+      'Sturdy wooden study desk with drawer that our family no longer needs. Giving away free—no exchange required. Great for a student or community study room.',
+    categorySlug: 'home-living',
+    categoryName: 'Home and Living',
+    subcategoryName: 'Furniture',
+    listingType: 'household_possession',
+    condition: 'Good',
+    specifications: { Material: 'Solid Wood', Dimensions: '110cm x 60cm' },
+    countryCode: 'NP',
+    city: 'Kathmandu',
+    locality: 'Patan',
+    mediaUrls: [
+      'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=900&q=80',
+    ],
+    preferences: [],
+    openToOtherOffers: false,
+    status: 'active',
+    viewCount: 112,
+    createdAt: '2026-12-02T10:00:00Z',
+  },
+  {
+    id: 'lst-give-2',
+    ownerId: 'usr-sita',
+    ownerDisplayName: 'Sita Tamang',
+    ownerBadge: 'EX Changeable School',
+    isGuestListing: false,
+    division: 'community',
+    listingIntention: 'GIVE_AWAY',
+    giveawayAllocationMethod: 'prioritise_schools',
+    collectionInstructions: 'Direct collection in Pokhara Lakeside or school handover.',
+    custodyStatus: 'NOT_APPLICABLE',
+    title: 'Children’s Storybooks & Wooden Learning Toys Box (25+ Pieces)',
+    description:
+      'Clean, gently used picture books and wooden puzzles for ages 5–10. Giving away freely—priority for schools, community libraries, or families.',
+    categorySlug: 'books-education',
+    categoryName: 'Books and Education',
+    subcategoryName: 'Fiction & Non-Fiction',
+    listingType: 'household_possession',
+    condition: 'Very Good',
+    specifications: { Items: '25+ Books & Toys', AgeGroup: '5-10 years' },
+    countryCode: 'NP',
+    city: 'Pokhara',
+    locality: 'Lakeside',
+    mediaUrls: [
+      'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80',
+    ],
+    preferences: [],
+    openToOtherOffers: false,
+    status: 'active',
+    viewCount: 86,
+    createdAt: '2026-12-02T11:30:00Z',
+  },
 ];
 
 const SEED_COMMUNITIES: CommunitySpace[] = [
@@ -351,6 +442,8 @@ class LockInExchangeStore {
   listings: Listing[] = [...SEED_LISTINGS];
   guestTokens: GuestTokenRecord[] = [];
   proposals: ExchangeProposal[] = [];
+  giveawayRequests: GiveawayRequest[] = [];
+  intentionSwitchHistory: IntentionSwitchRecord[] = [];
   messages: ChatMessage[] = [];
   contactShareAudits: ContactShareAudit[] = [];
   exLedger: ExLedgerEntry[] = [
@@ -631,6 +724,191 @@ class LockInExchangeStore {
 
   getExBalance(userId: string): number {
     return calculateExBalance(this.exLedger.filter((e) => e.userId === userId));
+  }
+
+  /**
+   * Switch a listing between EXCHANGE and GIVE_AWAY without deleting/recreating it.
+   * Blocked if the listing has an active reservation, accepted exchange, handover, or dispute.
+   */
+  switchListingIntention(params: {
+    listingId: string;
+    actorId: string;
+    targetIntention: ListingIntention;
+    preferences?: PreferredExchangeOption[];
+    giveawayAllocationMethod?: GiveawayAllocationMethod;
+  }): Listing {
+    const listing = this.listings.find((l) => l.id === params.listingId);
+    if (!listing) throw new Error('Listing not found');
+    if (listing.ownerId && listing.ownerId !== params.actorId) {
+      throw new Error('Only the listing owner can change listing intention.');
+    }
+
+    const blockedStatuses = ['reserved', 'exchange_in_progress', 'exchanged', 'removed'];
+    if (blockedStatuses.includes(listing.status)) {
+      throw new Error(
+        `Cannot switch listing intention while listing is "${listing.status}". Complete or cancel active agreements first.`
+      );
+    }
+
+    const hasActiveAcceptedProposal = this.proposals.some(
+      (p) =>
+        p.targetListingId === listing.id &&
+        ['accepted', 'agreed', 'disputed'].includes(p.status)
+    );
+    if (hasActiveAcceptedProposal) {
+      throw new Error('Cannot switch intention while an accepted or disputed exchange exists.');
+    }
+
+    const hasReservedGiveaway = this.giveawayRequests.some(
+      (r) => r.listingId === listing.id && r.status === 'selected_reserved'
+    );
+    if (hasReservedGiveaway) {
+      throw new Error('Cannot switch intention while a Give Away recipient is reserved.');
+    }
+
+    const fromIntention: ListingIntention = listing.listingIntention || 'EXCHANGE';
+    if (fromIntention === params.targetIntention) return listing;
+
+    if (params.targetIntention === 'EXCHANGE') {
+      if (!params.preferences || params.preferences.length === 0) {
+        throw new Error('Provide at least one preferred exchange option when switching to Exchange.');
+      }
+      listing.listingIntention = 'EXCHANGE';
+      listing.preferences = params.preferences.slice(0, 3);
+      listing.giveawayAllocationMethod = undefined;
+    } else {
+      listing.listingIntention = 'GIVE_AWAY';
+      listing.preferences = [];
+      listing.openToOtherOffers = false;
+      listing.giveawayAllocationMethod =
+        params.giveawayAllocationMethod || 'owner_selects_recipient';
+    }
+
+    const now = new Date().toISOString();
+    this.intentionSwitchHistory.unshift({
+      id: `ish-${Date.now()}`,
+      listingId: listing.id,
+      fromIntention,
+      toIntention: params.targetIntention,
+      actorId: params.actorId,
+      timestamp: now,
+    });
+
+    return listing;
+  }
+
+  requestGiveaway(params: {
+    listingId: string;
+    requesterId: string;
+    requesterName: string;
+    note?: string;
+  }): GiveawayRequest {
+    const listing = this.listings.find((l) => l.id === params.listingId);
+    if (!listing) throw new Error('Listing not found');
+    if ((listing.listingIntention || 'EXCHANGE') !== 'GIVE_AWAY') {
+      throw new Error('This listing is an Exchange listing, not a Give Away.');
+    }
+    if (listing.status !== 'active') {
+      throw new Error('This Give Away item is already reserved or no longer available.');
+    }
+    if (listing.ownerId === params.requesterId) {
+      throw new Error('You cannot request your own Give Away item.');
+    }
+    const duplicate = this.giveawayRequests.some(
+      (r) =>
+        r.listingId === listing.id &&
+        r.requesterId === params.requesterId &&
+        ['requested', 'selected_reserved'].includes(r.status)
+    );
+    if (duplicate) {
+      throw new Error('You have already submitted a request for this Give Away item.');
+    }
+
+    const now = new Date().toISOString();
+    const reqItem: GiveawayRequest = {
+      id: `gwr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      listingId: listing.id,
+      listingTitle: listing.title,
+      giverId: listing.ownerId || `guest:${listing.id}`,
+      requesterId: params.requesterId,
+      requesterName: params.requesterName,
+      note: params.note,
+      status: 'requested',
+      giverConfirmedAt: null,
+      recipientConfirmedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.giveawayRequests.unshift(reqItem);
+    return reqItem;
+  }
+
+  selectGiveawayRecipient(requestId: string, giverId: string): GiveawayRequest {
+    const reqItem = this.giveawayRequests.find((r) => r.id === requestId);
+    if (!reqItem) throw new Error('Give Away request not found');
+    if (reqItem.giverId !== giverId) throw new Error('Only the item giver can select a recipient.');
+
+    const listing = this.listings.find((l) => l.id === reqItem.listingId);
+    if (!listing || listing.status !== 'active') {
+      throw new Error('Item is already reserved or unavailable.');
+    }
+
+    // Atomically reserve for a single recipient and decline competing pending requests
+    listing.status = 'reserved';
+    reqItem.status = 'selected_reserved';
+    reqItem.updatedAt = new Date().toISOString();
+    for (const other of this.giveawayRequests) {
+      if (other.listingId === listing.id && other.id !== reqItem.id && other.status === 'requested') {
+        other.status = 'declined';
+        other.updatedAt = reqItem.updatedAt;
+      }
+    }
+    return reqItem;
+  }
+
+  confirmGiveawayCompletion(
+    requestId: string,
+    actorId: string
+  ): { request: GiveawayRequest; expAwarded: number } {
+    const reqItem = this.giveawayRequests.find((r) => r.id === requestId);
+    if (!reqItem) throw new Error('Give Away request not found');
+    if (reqItem.giverId !== actorId && reqItem.requesterId !== actorId) {
+      throw new Error('Unauthorized confirmation.');
+    }
+    if (reqItem.status !== 'selected_reserved') {
+      throw new Error('Give Away must be reserved before confirming handover completion.');
+    }
+
+    const now = new Date().toISOString();
+    if (actorId === reqItem.giverId) reqItem.giverConfirmedAt = now;
+    if (actorId === reqItem.requesterId) reqItem.recipientConfirmedAt = now;
+    reqItem.updatedAt = now;
+
+    let expAwarded = 0;
+    if (reqItem.giverConfirmedAt && reqItem.recipientConfirmedAt) {
+      reqItem.status = 'completed';
+      const listing = this.listings.find((l) => l.id === reqItem.listingId);
+      if (listing) listing.status = 'exchanged';
+
+      const points = DEFAULT_EX_REWARD_RULES.exchange_completed;
+      for (const uid of [reqItem.giverId, reqItem.requesterId]) {
+        if (!uid.startsWith('guest:') && !hasDuplicateReward(this.exLedger, uid, 'giveaway_completed', reqItem.id)) {
+          this.exLedger.unshift({
+            id: `led-${Date.now()}-${uid.slice(0, 4)}`,
+            userId: uid,
+            delta: points,
+            activityType: 'giveaway_completed',
+            referenceId: reqItem.id,
+            reason: `Completed Give Away handover: ${reqItem.listingTitle}`,
+            status: 'posted',
+            createdAt: now,
+          });
+          expAwarded = points;
+        }
+      }
+    }
+
+    return { request: reqItem, expAwarded };
   }
 }
 

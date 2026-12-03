@@ -40,7 +40,12 @@ const NEED_EXAMPLES = [
 
 export default function HomePage() {
   const activeListings = store.listings.filter((l) => l.status === 'active');
-  const recentListings = activeListings.slice(0, 6);
+  const exchangeListings = activeListings
+    .filter((l) => (l.listingIntention || 'EXCHANGE') === 'EXCHANGE')
+    .slice(0, 6);
+  const giveAwayListings = activeListings
+    .filter((l) => l.listingIntention === 'GIVE_AWAY')
+    .slice(0, 3);
 
   return (
     <div className="space-y-16 pb-16">
@@ -52,8 +57,8 @@ export default function HomePage() {
             <span className="text-amber-300">Exchange Something.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-lg">
-            Discover a smarter way to find what you need. Offer something you have, connect with
-            people who have what you want, and make an exchange happen.
+            Find people who have what you need. Offer what you have. Or give something away to
+            someone who can use it.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
@@ -145,36 +150,58 @@ export default function HomePage() {
       </section>
 
       {/* 5.5 REAL EXCHANGE POSSIBILITIES */}
-      <section className="mx-auto max-w-7xl px-4">
-        <div className="mb-6 flex items-end justify-between">
-          <div>
-            <h2 className="font-display text-2xl font-extrabold text-slate-900">
-              Real Exchange Possibilities
-            </h2>
-            <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-              Recently listed products, services, and assets—each showing preferred exchange options instead of prices.
-            </p>
+      <section className="mx-auto max-w-7xl px-4 space-y-12">
+        <div>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                Exchange Listings
+              </h2>
+              <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                Recently listed products, services, and assets—each showing preferred exchange options instead of prices.
+              </p>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link href="/matches" className="text-xs font-extrabold text-amber-700 hover:underline">
+                View Potential Matches →
+              </Link>
+              <Link href="/explore" className="text-xs font-bold text-teal-700 hover:underline">
+                Explore all →
+              </Link>
+            </div>
           </div>
-          <Link href="/explore" className="text-xs font-bold text-teal-700 hover:underline">
-            Explore all →
-          </Link>
-        </div>
 
-        {recentListings.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
-            <p className="text-sm font-bold text-slate-800">Be among the first to spark an exchange.</p>
-            <Link
-              href="/list"
-              className="mt-4 inline-flex rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-bold text-white"
-            >
-              Publish First Listing
-            </Link>
-          </div>
-        ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {recentListings.map((listing) => (
+            {exchangeListings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
+          </div>
+        </div>
+
+        {/* GIVE AWAY LISTINGS */}
+        {giveAwayListings.length > 0 && (
+          <div>
+            <div className="mb-6 flex items-end justify-between">
+              <div>
+                <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                  FREE — NO EXCHANGE REQUIRED
+                </span>
+                <h2 className="font-display mt-2 text-2xl font-extrabold text-slate-900">
+                  Give Away Listings
+                </h2>
+                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                  Items people no longer need and are sharing freely with neighbours, students, and schools.
+                </p>
+              </div>
+              <Link href="/explore" className="text-xs font-bold text-emerald-700 hover:underline">
+                See all Give Aways →
+              </Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {giveAwayListings.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
           </div>
         )}
       </section>

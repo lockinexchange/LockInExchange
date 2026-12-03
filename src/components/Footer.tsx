@@ -30,8 +30,9 @@ export function Footer() {
           <h4 className="text-xs font-bold uppercase tracking-wider text-white">Learn & Discover</h4>
           <ul className="mt-3 space-y-2 text-xs">
             <li><Link href="/how-it-works" className="hover:text-white">How It Works & FAQs</Link></li>
+            <li><Link href="/matches" className="hover:text-white">Your Potential Matches</Link></li>
+            <li><Link href="/csr" className="hover:text-white">CSR & Community Impact</Link></li>
             <li><Link href="/about" className="hover:text-white">About {BRAND.name}</Link></li>
-            <li><Link href="/list" className="hover:text-white">List What I Have (Guest Ready)</Link></li>
             <li><Link href="/founding-exchangers" className="hover:text-white">First 1,000 Founding Exchangers</Link></li>
           </ul>
         </div>

@@ -11,6 +11,8 @@ export type Permission =
   | 'vault:review'
   | 'vault:intake'
   | 'vault:allocate'
+  | 'csr:manage'
+  | 'giveaways:manage'
   | 'ex_ledger:adjust'
   | 'business:verify'
   | 'schools:manage'
@@ -31,6 +33,8 @@ const ALL_PERMISSIONS: Permission[] = [
   'vault:review',
   'vault:intake',
   'vault:allocate',
+  'csr:manage',
+  'giveaways:manage',
   'ex_ledger:adjust',
   'business:verify',
   'schools:manage',
@@ -57,10 +61,13 @@ const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
   ],
   content_manager: ['listings:moderate', 'communities:manage', 'social:manage'],
   listing_moderator: ['listings:moderate', 'categories:manage'],
+  exchange_manager: ['listings:moderate', 'exchanges:investigate'],
+  giveaway_manager: ['listings:moderate', 'giveaways:manage'],
   community_manager: ['communities:manage', 'users:read'],
   event_manager: ['events:approve', 'communities:manage', 'vault:allocate'],
   vault_manager: ['vault:review', 'vault:intake', 'vault:allocate', 'audit_logs:read'],
   vault_inventory_officer: ['vault:intake', 'vault:allocate', 'audit_logs:read'],
+  csr_campaign_manager: ['csr:manage', 'analytics:view'],
   ex_rewards_manager: ['ex_ledger:adjust', 'analytics:view', 'audit_logs:read'],
   exp_manager: ['ex_ledger:adjust', 'analytics:view', 'audit_logs:read'],
   business_verification_manager: ['business:verify', 'users:read'],

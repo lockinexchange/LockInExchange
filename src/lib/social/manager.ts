@@ -21,10 +21,13 @@ export interface ConnectedSocialAccount {
 
 export interface SocialPostItem {
   id: string;
+  idempotencyKey?: string;
   platforms: SocialPlatform[];
-  contentType: 'image' | 'carousel' | 'reel' | 'short' | 'story_highlight';
+  contentType: 'image' | 'carousel' | 'reel' | 'short' | 'story_highlight' | 'text';
   caption: string;
+  platformOverrides?: Partial<Record<SocialPlatform, string>>;
   hashtags: string[];
+  hasMedia?: boolean;
   status: SocialPostStatus;
   ugcConsentVerified: boolean;
   scheduledFor?: string;
@@ -32,6 +35,24 @@ export interface SocialPostItem {
   approvedBy?: string;
   publishLog?: string;
   createdAt: string;
+}
+
+export function validateSocialPostForPlatform(
+  post: Pick<SocialPostItem, 'contentType' | 'caption' | 'hasMedia'>,
+  platform: SocialPlatform
+): string[] {
+  const errors: string[] = [];
+  if (!post.caption.trim()) errors.push(`${platform}: caption is required.`);
+  if (platform === 'instagram' && post.contentType === 'text' && !post.hasMedia) {
+    errors.push('Instagram Graph API requires an image, carousel, or Reel (plain text-only posts are not supported).');
+  }
+  if (platform === 'youtube' && !['reel', 'short'].includes(post.contentType)) {
+    errors.push('YouTube Data API v3 requires a video or Short format.');
+  }
+  if (platform === 'tiktok' && post.contentType === 'text') {
+    errors.push('TikTok Content Posting API requires video or photo media.');
+  }
+  return errors;
 }
 
 export function getSocialAccountStatuses(): ConnectedSocialAccount[] {

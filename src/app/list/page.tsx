@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Lock, Plus, Shield, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, CheckCircle2, Gift, Lock, Plus, Shield, Trash2 } from 'lucide-react';
 import { INITIAL_CATEGORIES, SUPPORTED_COUNTRIES } from '@/lib/data/categories';
-import { ListingType, PreferredExchangeOption } from '@/lib/types';
+import { GiveawayAllocationMethod, ListingIntention, ListingType, PreferredExchangeOption } from '@/lib/types';
 
 export default function CreateListingPage() {
+  const [listingIntention, setListingIntention] = useState<ListingIntention>('EXCHANGE');
+  const [giveawayAllocationMethod, setGiveawayAllocationMethod] =
+    useState<GiveawayAllocationMethod>('owner_selects_recipient');
+  const [collectionInstructions, setCollectionInstructions] = useState('');
   const [isGuest, setIsGuest] = useState(true);
   const [division, setDivision] = useState<'community' | 'business'>('community');
   const [title, setTitle] = useState('');
@@ -74,6 +78,10 @@ export default function CreateListingPage() {
         body: JSON.stringify({
           isGuest,
           division,
+          listingIntention,
+          ...(listingIntention === 'GIVE_AWAY'
+            ? { giveawayAllocationMethod, collectionInstructions }
+            : {}),
           title,
           description,
           categorySlug,
@@ -81,8 +89,11 @@ export default function CreateListingPage() {
           condition,
           countryCode,
           city,
-          preferences: preferences.filter((p) => p.targetTitle.trim().length > 0),
-          openToOtherOffers,
+          preferences:
+            listingIntention === 'EXCHANGE'
+              ? preferences.filter((p) => p.targetTitle.trim().length > 0)
+              : [],
+          openToOtherOffers: listingIntention === 'EXCHANGE' ? openToOtherOffers : false,
           ...(isGuest
             ? {
                 contactEmail,
@@ -189,6 +200,47 @@ export default function CreateListingPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        {/* FIRST QUESTION: EXCHANGE vs GIVE AWAY (No Donate option) */}
+        <div className="space-y-2.5">
+          <p className="text-sm font-extrabold text-slate-900">
+            What would you like to do with this item?
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setListingIntention('EXCHANGE')}
+              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                listingIntention === 'EXCHANGE'
+                  ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <ArrowLeftRight className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
+              <div>
+                <span className="block text-sm font-extrabold text-slate-900">Exchange</span>
+                <span className="block text-xs text-slate-600">I want something in return.</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setListingIntention('GIVE_AWAY')}
+              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                listingIntention === 'GIVE_AWAY'
+                  ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <Gift className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <div>
+                <span className="block text-sm font-extrabold text-slate-900">Give Away</span>
+                <span className="block text-xs text-slate-600">
+                  FREE — No exchange required. I want someone else to use it.
+                </span>
+              </div>
+            </button>
+          </div>
+        </div>
+
         {error && (
           <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 ring-1 ring-red-200">
             <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -325,7 +377,41 @@ export default function CreateListingPage() {
           </div>
         )}
 
-        {/* 3 Preferred Exchange Options */}
+        {/* Dynamic Section: 3 Preferred Exchange Options OR Give Away Allocation */}
+        {listingIntention === 'GIVE_AWAY' ? (
+          <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200 space-y-3">
+            <span className="inline-block rounded-full bg-emerald-700 px-3 py-0.5 text-[11px] font-extrabold text-white">
+              FREE — NO EXCHANGE REQUIRED
+            </span>
+            <div>
+              <label className="block text-xs font-bold text-emerald-950">
+                How would you like to choose a recipient?
+              </label>
+              <select
+                value={giveawayAllocationMethod}
+                onChange={(e) => setGiveawayAllocationMethod(e.target.value as GiveawayAllocationMethod)}
+                className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs"
+              >
+                <option value="owner_selects_recipient">Review interested people and select a recipient</option>
+                <option value="first_come_first_served">First come, first served</option>
+                <option value="prioritise_schools">Prioritise schools</option>
+                <option value="prioritise_verified_orgs">Prioritise verified organisations</option>
+                <option value="community_only">Offer to a specific community</option>
+                <option value="ex_changeable_event">Distribute through an approved EX Changeable event</option>
+                <option value="direct_collection">Arrange direct collection</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-emerald-950">Collection Arrangements</label>
+              <input
+                value={collectionInstructions}
+                onChange={(e) => setCollectionInstructions(e.target.value)}
+                placeholder="e.g., Pickup on weekend mornings near Patan"
+                className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+        ) : (
         <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -384,6 +470,7 @@ export default function CreateListingPage() {
             OPEN TO OTHER OFFERS (Allow alternative exchange proposals)
           </label>
         </div>
+        )}
 
         {/* Guest Contact & Privacy */}
         {isGuest && (

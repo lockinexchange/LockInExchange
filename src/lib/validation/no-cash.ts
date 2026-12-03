@@ -50,6 +50,19 @@ export const createListingSchema = z.object({
   categorySlug: z.string().min(1, 'Main category is required'),
   subcategorySlug: z.string().optional(),
   division: z.enum(['community', 'business']).default('community'),
+  listingIntention: z.enum(['EXCHANGE', 'GIVE_AWAY']).default('EXCHANGE'),
+  giveawayAllocationMethod: z
+    .enum([
+      'first_come_first_served',
+      'owner_selects_recipient',
+      'prioritise_schools',
+      'prioritise_verified_orgs',
+      'community_only',
+      'ex_changeable_event',
+      'direct_collection',
+    ])
+    .optional(),
+  collectionInstructions: z.string().max(400).optional(),
   listingType: z.enum([
     'physical_product',
     'household_possession',

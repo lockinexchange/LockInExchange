@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeftRight, Building2, MapPin, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowLeftRight, Building2, Gift, MapPin, Sparkles, UserCheck } from 'lucide-react';
 import { Listing } from '@/lib/types';
 
 const LISTING_TYPE_LABELS: Record<string, string> = {
@@ -17,6 +17,7 @@ const LISTING_TYPE_LABELS: Record<string, string> = {
 };
 
 export function ListingCard({ listing }: { listing: Listing }) {
+  const isGiveAway = listing.listingIntention === 'GIVE_AWAY';
   const image =
     listing.mediaUrls[0] ||
     'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80';
@@ -27,14 +28,21 @@ export function ListingCard({ listing }: { listing: Listing }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
-          alt={`${listing.title} available for exchange in ${listing.city}`}
+          alt={`${listing.title} available for ${isGiveAway ? 'free give away' : 'exchange'} in ${listing.city}`}
           loading="lazy"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
-            {LISTING_TYPE_LABELS[listing.listingType] || 'Exchange'}
-          </span>
+          {isGiveAway ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow">
+              <Gift className="h-3 w-3" />
+              FREE — GIVE AWAY
+            </span>
+          ) : (
+            <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+              {LISTING_TYPE_LABELS[listing.listingType] || 'Exchange'}
+            </span>
+          )}
           {listing.division === 'business' && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950">
               <Building2 className="h-3 w-3" />
@@ -67,30 +75,41 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </Link>
         <p className="mt-1 line-clamp-2 text-xs text-slate-600">{listing.description}</p>
 
-        {/* Preferred Exchange Options (Max 3, Zero Price!) */}
-        <div className="mt-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-100">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <span className="inline-flex items-center gap-1 text-teal-700">
-              <ArrowLeftRight className="h-3 w-3" />
-              Wants in Exchange
-            </span>
-            {listing.openToOtherOffers && (
-              <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">
-                Open to Offers
-              </span>
-            )}
+        {/* Preferred Exchange Options OR Give Away Free Notice */}
+        {isGiveAway ? (
+          <div className="mt-3 rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200/80">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+              FREE — NO EXCHANGE REQUIRED
+            </p>
+            <p className="mt-1 text-xs text-emerald-900">
+              {listing.collectionInstructions || 'Direct collection arranged with the giver.'}
+            </p>
           </div>
-          <ul className="space-y-1 text-xs text-slate-700">
-            {listing.preferences.slice(0, 3).map((pref) => (
-              <li key={pref.slotNumber} className="flex items-center gap-1.5 truncate">
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-800">
-                  {pref.slotNumber}
+        ) : (
+          <div className="mt-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-100">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="inline-flex items-center gap-1 text-teal-700">
+                <ArrowLeftRight className="h-3 w-3" />
+                Wants in Exchange
+              </span>
+              {listing.openToOtherOffers && (
+                <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">
+                  Open to Offers
                 </span>
-                <span className="truncate font-medium">{pref.targetTitle}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+              )}
+            </div>
+            <ul className="space-y-1 text-xs text-slate-700">
+              {listing.preferences.slice(0, 3).map((pref) => (
+                <li key={pref.slotNumber} className="flex items-center gap-1.5 truncate">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-800">
+                    {pref.slotNumber}
+                  </span>
+                  <span className="truncate font-medium">{pref.targetTitle}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           <div className="flex items-center gap-1.5 text-xs text-slate-600">
@@ -104,10 +123,12 @@ export function ListingCard({ listing }: { listing: Listing }) {
             )}
           </div>
           <Link
-            href={`/exchange?target=${listing.id}`}
-            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-teal-700"
+            href={isGiveAway ? `/listings/${listing.id}` : `/exchange?target=${listing.id}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold text-white transition ${
+              isGiveAway ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-900 hover:bg-teal-700'
+            }`}
           >
-            Make Offer
+            {isGiveAway ? 'Request Item' : 'Make Offer'}
           </Link>
         </div>
       </div>

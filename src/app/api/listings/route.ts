@@ -13,12 +13,14 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get('q')?.toLowerCase().trim() || '';
   const division = searchParams.get('division');
   const category = searchParams.get('category');
+  const intention = searchParams.get('intention');
   const city = searchParams.get('city')?.toLowerCase().trim() || '';
 
   const filtered = store.listings.filter((l) => {
     if (l.status !== 'active') return false;
     if (division && l.division !== division) return false;
     if (category && l.categorySlug !== category) return false;
+    if (intention && (l.listingIntention || 'EXCHANGE') !== intention) return false;
     if (city && !l.city.toLowerCase().includes(city)) return false;
     if (q) {
       const hay = `${l.title} ${l.description} ${l.categoryName} ${l.preferences.map((p) => p.targetTitle).join(' ')}`.toLowerCase();
@@ -62,6 +64,10 @@ export async function POST(req: NextRequest) {
         {
           ownerDisplayName: 'Guest Exchanger',
           division: parsed.data.division,
+          listingIntention: parsed.data.listingIntention,
+          giveawayAllocationMethod: parsed.data.giveawayAllocationMethod,
+          collectionInstructions: parsed.data.collectionInstructions,
+          custodyStatus: 'NOT_APPLICABLE',
           title: parsed.data.title,
           description: parsed.data.description,
           categorySlug: parsed.data.categorySlug,
@@ -121,6 +127,10 @@ export async function POST(req: NextRequest) {
       ownerDisplayName,
       isGuestListing: false,
       division: parsed.data.division,
+      listingIntention: parsed.data.listingIntention,
+      giveawayAllocationMethod: parsed.data.giveawayAllocationMethod,
+      collectionInstructions: parsed.data.collectionInstructions,
+      custodyStatus: 'NOT_APPLICABLE' as const,
       title: parsed.data.title,
       description: parsed.data.description,
       categorySlug: parsed.data.categorySlug,
@@ -147,5 +157,33 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Server error';
     return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    assertNoMonetaryFields(body);
+    const updated = store.switchListingIntention({
+      listingId: String(body.listingId || ''),
+      actorId: String(body.actorId || 'usr-aarav'),
+      targetIntention: body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE',
+      preferences: Array.isArray(body.preferences) ? body.preferences : undefined,
+      giveawayAllocationMethod: body.giveawayAllocationMethod as
+        | 'first_come_first_served'
+        | 'owner_selects_recipient'
+        | 'prioritise_schools'
+        | 'prioritise_verified_orgs'
+        | 'community_only'
+        | 'ex_changeable_event'
+        | 'direct_collection'
+        | undefined,
+    });
+    return NextResponse.json({ listing: updated });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Could not switch listing intention' },
+      { status: 400 }
+    );
   }
 }

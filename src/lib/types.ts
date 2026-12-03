@@ -16,10 +16,13 @@ export type AdminRole =
   | 'operations_manager'
   | 'content_manager'
   | 'listing_moderator'
+  | 'exchange_manager'
+  | 'giveaway_manager'
   | 'community_manager'
   | 'event_manager'
   | 'vault_manager'
   | 'vault_inventory_officer'
+  | 'csr_campaign_manager'
   | 'ex_rewards_manager'
   | 'exp_manager'
   | 'business_verification_manager'
@@ -29,6 +32,26 @@ export type AdminRole =
   | 'data_analyst'
   | 'social_media_manager'
   | 'ai_agent_supervisor';
+
+export type ListingIntention = 'EXCHANGE' | 'GIVE_AWAY';
+
+export type GiveawayAllocationMethod =
+  | 'first_come_first_served'
+  | 'owner_selects_recipient'
+  | 'prioritise_schools'
+  | 'prioritise_verified_orgs'
+  | 'community_only'
+  | 'ex_changeable_event'
+  | 'direct_collection';
+
+export type CustodyStatus =
+  | 'NOT_APPLICABLE'
+  | 'AWAITING_INTAKE'
+  | 'RECEIVED'
+  | 'STORED'
+  | 'ALLOCATED'
+  | 'EXCHANGED'
+  | 'RETURNED';
 
 export type ListingType =
   | 'physical_product'
@@ -91,6 +114,10 @@ export interface Listing {
   ownerBadge?: string;
   isGuestListing: boolean;
   division: ExchangeDivision;
+  listingIntention?: ListingIntention;
+  giveawayAllocationMethod?: GiveawayAllocationMethod;
+  collectionInstructions?: string;
+  custodyStatus?: CustodyStatus;
   title: string;
   description: string;
   categorySlug: string;

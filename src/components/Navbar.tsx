@@ -209,10 +209,11 @@ export function Navbar() {
                     {[
                       { href: '/profile', label: 'My Profile', icon: User },
                       { href: '/explore', label: 'My Listings', icon: Layers },
-                      { href: '/exchange', label: 'My Exchange Offers', icon: ArrowLeftRight },
+                      { href: '/exchange', label: 'My Offers', icon: ArrowLeftRight },
+                      { href: '/matches', label: 'My Matches', icon: Sparkles },
                       { href: '/exchange', label: 'Messages', icon: MessageSquare },
                       { href: '/exp', label: 'My ExP', icon: Award },
-                      { href: '/profile#vault', label: 'My Vault Submissions', icon: Layers },
+                      { href: '/profile#vault', label: 'My Exchange Vault', icon: Layers },
                       { href: '/profile', label: 'Settings', icon: Settings },
                       { href: '/admin', label: 'Admin Panel', icon: ShieldCheck },
                     ].map((item) => {
