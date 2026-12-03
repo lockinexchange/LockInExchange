@@ -14,6 +14,7 @@ import { ListingCard } from '@/components/ListingCard';
 import { ExchangeInspirationWidget } from '@/components/ExchangeInspirationWidget';
 import { HeroSearchBar } from '@/components/HeroSearchBar';
 import { SignatureExchangeMotion } from '@/components/SignatureExchangeMotion';
+import { HomepageNearbySection } from '@/components/HomepageNearbySection';
 import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
@@ -170,6 +171,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* 2B. NEARBY EXCHANGE DISCOVERY PREVIEW */}
+      <HomepageNearbySection />
 
       {/* 3. FEATURED EXCHANGE LISTINGS (E-Commerce Grade, Zero Price) */}
       <section className="mx-auto max-w-7xl px-4">

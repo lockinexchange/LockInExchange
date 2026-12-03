@@ -2,12 +2,14 @@ import type { MetadataRoute } from 'next';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { store } from '@/lib/data/store';
 import { BRAND } from '@/lib/brand/config';
+import { GLOBAL_COUNTRIES } from '@/lib/regions/config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = BRAND.url;
   const staticRoutes = [
     '',
     '/explore',
+    '/nearby',
     '/matches',
     '/csr',
     '/how-it-works',
@@ -22,12 +24,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/legal',
   ];
 
+  const regionalRoutes = GLOBAL_COUNTRIES.filter((c) => c.isEnabled).flatMap((c) => [
+    `/${c.slug}/exchanges`,
+    `/${c.slug}/give-away`,
+  ]);
   const categoryRoutes = INITIAL_CATEGORIES.map((c) => `/explore/${c.slug}`);
   const listingRoutes = store.listings
     .filter((l) => l.status === 'active')
     .map((l) => `/listings/${l.id}`);
 
-  return [...staticRoutes, ...categoryRoutes, ...listingRoutes].map((route) => ({
+  return [...staticRoutes, ...regionalRoutes, ...categoryRoutes, ...listingRoutes].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: route === '' || route.startsWith('/explore') ? 'hourly' : 'weekly',

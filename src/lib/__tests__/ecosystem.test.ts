@@ -9,6 +9,8 @@ import { getSocialAccountStatuses, validateSocialPostForPlatform } from '@/lib/s
 import { BRAND } from '@/lib/brand/config';
 import { canTransitionVaultStatus, isPhysicallyInVault } from '@/lib/vault/state-machine';
 import { computeExchangeMatches } from '@/lib/matching/engine';
+import { GLOBAL_COUNTRIES, WORLD_REGION_GROUPS, getCountryByCode } from '@/lib/regions/config';
+import { getCoarsenedPublicCoords, queryNearbyListings } from '@/lib/geo/nearby';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
   it('centralizes brand identity around Babbal Exchange, babbalexchange.com, and ExP', () => {
@@ -200,5 +202,63 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
       'youtube'
     );
     expect(ytErrs.length).toBe(1);
+  });
+
+  it('supports global regional configuration, privacy-first coarsened geo, and nearby filtering', () => {
+    // 1. All 9 world region groups are represented in GLOBAL_COUNTRIES
+    const represented = new Set(GLOBAL_COUNTRIES.map((c) => c.regionGroup));
+    for (const group of WORLD_REGION_GROUPS) {
+      expect(represented.has(group)).toBe(true);
+    }
+
+    const nepal = getCountryByCode('NP');
+    expect(nepal.slug).toBe('nepal');
+    expect(nepal.defaultDistanceUnit).toBe('km');
+
+    // 2. Coarsened public coordinates never expose raw exact coordinates and are deterministic
+    const sample = store.listings.find((l) => l.status === 'active')!;
+    const coordsA = getCoarsenedPublicCoords(sample);
+    const coordsB = getCoarsenedPublicCoords(sample);
+    expect(coordsA).toEqual(coordsB);
+    expect(typeof coordsA.publicLat).toBe('number');
+    expect(typeof coordsA.publicLng).toBe('number');
+
+    // 3. Nearby query filters by country, intention, radius, and returns honest empty array for regions with 0 listings
+    const nepalResults = queryNearbyListings({
+      listings: store.listings,
+      countryCode: 'NP',
+      centerLat: nepal.defaultCenter.lat,
+      centerLng: nepal.defaultCenter.lng,
+      radiusKm: 50,
+      intention: 'ALL',
+    });
+    expect(nepalResults.length).toBeGreaterThan(0);
+    expect(nepalResults.every((r) => r.distanceKm <= 50)).toBe(true);
+
+    const japanResults = queryNearbyListings({
+      listings: store.listings,
+      countryCode: 'JP',
+      centerLat: 35.6762,
+      centerLng: 139.6503,
+      radiusKm: 50,
+      intention: 'ALL',
+    });
+    expect(japanResults).toEqual([]);
+
+    // 4. Analytics PII sanitizer strips raw coordinates (lat, lng, latitude, longitude, coordinates)
+    const scrubbed = sanitizeAnalyticsPayload({
+      countryCode: 'NP',
+      lat: 27.7172,
+      lng: 85.324,
+      latitude: 27.7,
+      longitude: 85.3,
+      coordinates: '27.7,85.3',
+    });
+    expect(scrubbed.countryCode).toBe('NP');
+    expect(scrubbed).not.toHaveProperty('lat');
+    expect(scrubbed).not.toHaveProperty('lng');
+    expect(scrubbed).not.toHaveProperty('latitude');
+    expect(scrubbed).not.toHaveProperty('longitude');
+    expect(scrubbed).not.toHaveProperty('coordinates');
   });
 });

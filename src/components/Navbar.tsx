@@ -25,11 +25,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
-import { SupportedLocale } from '@/lib/i18n/dictionaries';
+import { useRegion } from '@/components/RegionContext';
+import { trackEvent } from '@/lib/analytics/events';
 
 export function Navbar() {
   const pathname = usePathname();
-  const [locale, setLocale] = useState<SupportedLocale>('en');
+  const { country, setModalOpen } = useRegion();
   const [exploreOpen, setExploreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -116,6 +117,16 @@ export function Navbar() {
                       </div>
                     </Link>
                     <Link
+                      href="/nearby"
+                      onClick={() => setExploreOpen(false)}
+                      className="col-span-2 flex items-center justify-between rounded-xl bg-[#0B1120] px-3 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-[#FF5733]" /> Find Nearby Exchanges on Map
+                      </span>
+                      <span className="text-[#14B8A6]">Open Map →</span>
+                    </Link>
+                    <Link
                       href="/explore"
                       onClick={() => setExploreOpen(false)}
                       className="col-span-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50"
@@ -129,6 +140,16 @@ export function Navbar() {
                 </div>
               )}
             </div>
+
+            <Link
+              href="/nearby"
+              className={`inline-flex items-center gap-1 text-sm font-medium transition-colors ${
+                pathname === '/nearby' ? 'font-semibold text-[#FF5733]' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#FF5733]" />
+              Nearby
+            </Link>
 
             <Link
               href="/how-it-works"
@@ -170,12 +191,20 @@ export function Navbar() {
 
             <button
               type="button"
-              onClick={() => setLocale((prev) => (prev === 'en' ? 'ne' : 'en'))}
-              className="hidden items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-              aria-label="Switch language"
+              onClick={() => {
+                trackEvent('region_selector_opened', { source: 'navbar' });
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+              aria-label={`Selected region: ${country.name}. Change region`}
             >
-              <Globe className="h-3.5 w-3.5 text-teal-600" />
-              {locale === 'en' ? 'EN' : 'नेपाली'}
+              <Globe className="h-3.5 w-3.5 text-[#0D9488]" />
+              <span>{country.flag}</span>
+              <span className="hidden sm:inline">{country.name}</span>
+              <span className="hidden text-slate-300 md:inline">|</span>
+              <span className="hidden text-[11px] font-bold text-[#0D9488] md:inline">
+                Change Region
+              </span>
             </button>
 
             <Link

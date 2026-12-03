@@ -4,6 +4,8 @@ import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
+import { RegionProvider } from '@/components/RegionContext';
+import { RegionSelectorModal } from '@/components/RegionSelectorModal';
 import { BRAND } from '@/lib/brand/config';
 
 const inter = Inter({
@@ -74,9 +76,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify([orgJsonLd, websiteJsonLd]) }}
         />
         <AnalyticsScripts />
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <RegionProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <RegionSelectorModal />
+        </RegionProvider>
       </body>
     </html>
   );

@@ -14,7 +14,16 @@ export type FunnelEventName =
   | 'counteroffer_created'
   | 'exchange_completed'
   | 'event_registration'
-  | 'social_referral';
+  | 'social_referral'
+  | 'region_selector_opened'
+  | 'country_selected'
+  | 'language_changed'
+  | 'nearby_viewed'
+  | 'location_permission_granted'
+  | 'location_permission_denied'
+  | 'radius_changed'
+  | 'map_marker_selected'
+  | 'search_this_area';
 
 const FORBIDDEN_PII_KEYS = new Set([
   'email',
@@ -30,6 +39,11 @@ const FORBIDDEN_PII_KEYS = new Set([
   'address',
   'childName',
   'studentName',
+  'lat',
+  'lng',
+  'latitude',
+  'longitude',
+  'coordinates',
 ]);
 
 export function sanitizeAnalyticsPayload(

@@ -9,6 +9,9 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           '/',
           '/explore',
+          '/nearby',
+          '/nepal/exchanges',
+          '/nepal/give-away',
           '/matches',
           '/community-exchange',
           '/business-exchange',
