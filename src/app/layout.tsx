@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { BRAND } from '@/lib/brand/config';
 
 const inter = Inter({
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify([orgJsonLd, websiteJsonLd]) }}
         />
+        <AnalyticsScripts />
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

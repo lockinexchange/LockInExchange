@@ -50,9 +50,15 @@ export function trackEvent(
 ): void {
   const safeParams = sanitizeAnalyticsPayload(params);
   if (typeof window !== 'undefined') {
-    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+    const w = window as unknown as {
+      gtag?: (...args: unknown[]) => void;
+      dataLayer?: Array<Record<string, unknown>>;
+    };
     if (typeof w.gtag === 'function') {
       w.gtag('event', eventName, safeParams);
+    }
+    if (Array.isArray(w.dataLayer)) {
+      w.dataLayer.push({ event: eventName, ...safeParams });
     }
   }
 }
