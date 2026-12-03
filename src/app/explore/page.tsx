@@ -70,8 +70,8 @@ export default function ExplorePage() {
           <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
             BABBAL DISCOVERY
           </span>
-          <h1 className="font-athletic mt-1 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
-            EXPLORE EXCHANGES & GIVE AWAYS.
+          <h1 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-[#0B1120] sm:text-4xl">
+            Explore Exchanges & Give Aways
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Search items, services, skills, and property. Zero asking prices—only mutual value and generosity.

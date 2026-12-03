@@ -5,25 +5,19 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 /**
  * Signature Exchange Animation — "THE BABBAL MATCH"
- * Two abstract participants approach and pass a central Electric Coral object
- * across the court-line nexus. Automatically becomes static under prefers-reduced-motion.
+ * Two participants connect and exchange a central object across the matching bridge.
+ * Automatically becomes static under prefers-reduced-motion.
  */
 export function SignatureExchangeMotion() {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-[#0B1120] p-7 text-white shadow-xl sm:p-10 bg-court-grid">
-      {/* Subtle center-court ring motif */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10"
-      />
-
+    <div className="relative overflow-hidden rounded-3xl bg-[#0B1120] p-7 text-white shadow-xl sm:p-10 bg-editorial-grid">
       <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-[#14B8A6] ring-1 ring-white/15">
             RECIPROCAL MATCHING ENGINE
           </span>
-          <h2 className="font-athletic text-4xl font-extrabold uppercase leading-[0.95] sm:text-5xl">
-            THE BABBAL <span className="text-[#FF5733]">MATCH.</span>
+          <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            The Babbal <span className="text-[#FF5733]">Match.</span>
           </h2>
           <p className="text-sm leading-relaxed text-slate-300">
             You have something. Someone wants it. They have something you need. Our matching engine
@@ -39,13 +33,12 @@ export function SignatureExchangeMotion() {
           </div>
         </div>
 
-        {/* Animated Passing Visual */}
+        {/* Animated Exchange Visual */}
         <div className="lg:col-span-7">
           <div className="grid items-center gap-4 sm:grid-cols-11">
-            {/* Person A Card */}
             <div className="rounded-2xl border border-white/10 bg-[#131C2E]/90 p-5 sm:col-span-4">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#14B8A6]">
-                PLAYER 01 · KATHMANDU
+                MEMBER 01 · KATHMANDU
               </span>
               <p className="mt-2 text-xs font-semibold uppercase text-slate-400">Has</p>
               <p className="font-display text-base font-extrabold text-white">Trek Mountain Bike</p>
@@ -55,7 +48,6 @@ export function SignatureExchangeMotion() {
               </div>
             </div>
 
-            {/* Center Passing Track + Signature Animated Object */}
             <div className="flex flex-col items-center justify-center py-4 sm:col-span-3">
               <div className="relative flex h-16 w-full items-center justify-center">
                 <div className="h-[2px] w-full bg-gradient-to-r from-[#14B8A6] via-white/30 to-[#FF5733]" />
@@ -68,10 +60,9 @@ export function SignatureExchangeMotion() {
               </span>
             </div>
 
-            {/* Person B Card */}
             <div className="rounded-2xl border border-white/10 bg-[#131C2E]/90 p-5 sm:col-span-4">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#FF5733]">
-                PLAYER 02 · PATAN
+                MEMBER 02 · PATAN
               </span>
               <p className="mt-2 text-xs font-semibold uppercase text-slate-400">Has</p>
               <p className="font-display text-base font-extrabold text-white">MacBook Air M1</p>

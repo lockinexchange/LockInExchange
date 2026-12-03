@@ -26,12 +26,6 @@ const VISUAL_CATEGORIES = [
       'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=700&q=80',
   },
   {
-    name: 'Sports & Outdoors',
-    slug: 'sports-fitness',
-    image:
-      'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=700&q=80',
-  },
-  {
     name: 'Home & Living',
     slug: 'home-living',
     image:
@@ -48,6 +42,12 @@ const VISUAL_CATEGORIES = [
     slug: 'it-technology-services',
     image:
       'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80',
+  },
+  {
+    name: 'Bikes & Mobility',
+    slug: 'automobiles-mobility',
+    image:
+      'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=700&q=80',
   },
   {
     name: 'Property & Land',
@@ -68,31 +68,30 @@ export default function HomePage() {
 
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. CINEMATIC SPORTS-INSPIRED HERO */}
+      {/* 1. PREMIUM EDITORIAL HERO (Community & Everyday Exchange) */}
       <section className="relative overflow-hidden bg-[#0B1120] text-white">
-        {/* Editorial backdrop photo with dark navy scrim + subtle court grid */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center opacity-25"
+          className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{
             backgroundImage:
-              "url('https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1600&q=80')",
+              "url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80')",
           }}
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#0B1120]/85 via-[#0B1120]/80 to-[#0B1120] bg-court-grid"
+          className="absolute inset-0 bg-gradient-to-b from-[#0B1120]/85 via-[#0B1120]/80 to-[#0B1120] bg-editorial-grid"
         />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-4 py-16 text-center sm:py-24 lg:py-28">
+        <div className="relative z-10 mx-auto max-w-5xl px-4 py-16 text-center sm:py-24 lg:py-28">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF5733] ring-1 ring-white/15">
             <span className="h-2 w-2 rounded-full bg-[#14B8A6]" />
             MAKE EVERY EXCHANGE BABBAL
           </div>
 
-          <h1 className="font-athletic mx-auto mt-5 max-w-4xl text-5xl font-extrabold uppercase leading-[0.94] tracking-tight sm:text-7xl lg:text-8xl">
-            HAVE SOMETHING. NEED SOMETHING.{' '}
-            <span className="text-[#FF5733]">EXCHANGE SOMETHING.</span>
+          <h1 className="font-display mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight leading-[1.08] sm:text-5xl lg:text-6xl">
+            Have Something. Need Something.{' '}
+            <span className="text-[#FF5733]">Exchange Something.</span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-lg">
@@ -132,8 +131,8 @@ export default function HomePage() {
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0D9488]">
               EXPLORE BY CATEGORY
             </span>
-            <h2 className="font-athletic mt-1 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
-              DISCOVER WHAT MOVES.
+            <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+              Discover Useful Things & Skills
             </h2>
           </div>
           <Link
@@ -156,7 +155,7 @@ export default function HomePage() {
                 src={cat.image}
                 alt={cat.name}
                 loading="lazy"
-                className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-110 group-hover:opacity-95"
+                className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/30 to-transparent" />
               <div className="absolute bottom-3.5 left-3.5 right-3.5">
@@ -179,8 +178,8 @@ export default function HomePage() {
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
               LIVE EXCHANGE CATALOG
             </span>
-            <h2 className="font-athletic mt-1 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
-              FEATURED EXCHANGE LISTINGS.
+            <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+              Featured Exchange Listings
             </h2>
           </div>
           <div className="flex items-center gap-5">
@@ -208,15 +207,15 @@ export default function HomePage() {
 
       {/* 4. GIVE AWAY SECTION — GOOD THINGS DESERVE ANOTHER LIFE */}
       {giveAwayListings.length > 0 && (
-        <section className="bg-white py-16 border-y border-[#E5E2DC] bg-court-grid-light">
+        <section className="bg-white py-16 border-y border-[#E5E2DC] bg-editorial-grid-light">
           <div className="mx-auto max-w-7xl px-4">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488]/10 px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-widest text-[#0D9488]">
                   <Gift className="h-3.5 w-3.5" /> FREE — NO EXCHANGE REQUIRED
                 </span>
-                <h2 className="font-athletic mt-2 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
-                  GOOD THINGS DESERVE ANOTHER LIFE.
+                <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+                  Good Things Deserve Another Life.
                 </h2>
                 <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
                   Not everything needs something in return. Give useful things a new home with
@@ -246,14 +245,14 @@ export default function HomePage() {
         <ExchangeInspirationWidget listings={activeListings} />
       </section>
 
-      {/* 6. SIGNATURE SPORTS-INSPIRED EDITORIAL BAND */}
+      {/* 6. BABBAL BRAND STORY EDITORIAL BAND (Universal Community & Reuse) */}
       <section className="mx-auto max-w-7xl px-4">
         <div className="grid overflow-hidden rounded-3xl bg-[#0B1120] text-white shadow-xl lg:grid-cols-12">
           <div className="relative min-h-[280px] lg:col-span-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=80"
-              alt="Community sports boots and gear finding a new player"
+              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=80"
+              alt="Community members connecting and exchanging everyday items"
               loading="lazy"
               className="h-full w-full object-cover"
             />
@@ -262,29 +261,29 @@ export default function HomePage() {
 
           <div className="flex flex-col justify-center space-y-5 p-8 sm:p-12 lg:col-span-6">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
-              THE BABBAL SPIRIT
+              THE BABBAL STORY
             </span>
-            <h2 className="font-athletic text-4xl font-extrabold uppercase leading-[0.95] sm:text-5xl">
-              ONE PERSON&apos;S OLD KIT. ANOTHER PLAYER&apos;S FIRST DREAM.
+            <h2 className="font-display text-3xl font-extrabold tracking-tight leading-tight sm:text-4xl">
+              What Sits Unused in Your Home Could Be Someone&apos;s Next Great Find.
             </h2>
             <p className="text-sm leading-relaxed text-slate-300">
               In everyday Nepali conversation, when something is genuinely brilliant, we call it{' '}
-              <strong>Babbal</strong>. From outgrown football boots and mountain bikes to laptops,
-              design skills, and family furniture—Babbal Exchange keeps useful things in play across
-              every category.
+              <strong>Babbal</strong>. From books, laptops, and cameras to furniture, creative
+              skills, and business equipment—Babbal Exchange brings people together so useful
+              things keep moving and every exchange matters.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/explore/sports-fitness"
+                href="/list"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#FF5733] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#E64622]"
               >
-                Explore Sports & Gear <ArrowRight className="h-4 w-4" />
+                List What I Have <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/about"
                 className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-white/20 hover:bg-white/20"
               >
-                Read the Babbal Story
+                About Babbal Exchange
               </Link>
             </div>
           </div>
@@ -297,8 +296,8 @@ export default function HomePage() {
           <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0D9488]">
             HOW BABBAL WORKS
           </span>
-          <h2 className="font-athletic mt-1 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
-            FOUR STEPS FROM UNUSED TO BABBAL.
+          <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+            Four Simple Steps to Make an Exchange
           </h2>
         </div>
 
@@ -329,7 +328,7 @@ export default function HomePage() {
               key={s.step}
               className="rounded-2xl border border-[#E5E2DC] bg-white p-6 shadow-sm"
             >
-              <span className="font-athletic text-4xl font-extrabold text-[#FF5733]">{s.step}</span>
+              <span className="font-display text-2xl font-black text-[#FF5733]">{s.step}</span>
               <h3 className="mt-2 font-display text-base font-extrabold text-[#0B1120]">{s.title}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{s.body}</p>
             </div>
@@ -454,7 +453,7 @@ export default function HomePage() {
             <div>
               <h3 className="text-sm font-extrabold text-[#0B1120]">CSR & Community Impact</h3>
               <p className="mt-1 text-xs text-slate-600">
-                Explore verified school sports and learning-material reuse campaigns.{' '}
+                Explore verified community reuse and school sharing campaigns.{' '}
                 <Link href="/csr" className="font-bold text-[#0D9488] underline">
                   View CSR →
                 </Link>
@@ -464,14 +463,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 10. BOLD CLOSING CTA */}
+      {/* 10. CLOSING CTA */}
       <section className="mx-auto max-w-6xl px-4">
-        <div className="relative overflow-hidden rounded-3xl bg-[#0B1120] px-6 py-14 text-center text-white shadow-2xl sm:px-12 bg-court-grid">
+        <div className="relative overflow-hidden rounded-3xl bg-[#0B1120] px-6 py-14 text-center text-white shadow-2xl sm:px-12 bg-editorial-grid">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#14B8A6]">
             {BRAND.name.toUpperCase()} · {BRAND.signature.toUpperCase()}
           </span>
-          <h2 className="font-athletic mx-auto mt-3 max-w-3xl text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl">
-            WHAT YOU HAVE COULD BE EXACTLY WHAT SOMEONE NEEDS.
+          <h2 className="font-display mx-auto mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl">
+            What You Have Could Be Exactly What Someone Needs.
           </h2>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link

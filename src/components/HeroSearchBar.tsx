@@ -7,7 +7,7 @@ import { trackEvent } from '@/lib/analytics/events';
 
 const QUICK_SEARCHES = [
   'Bicycle for laptop',
-  'Football boots',
+  'Study desk',
   'Furniture in Kathmandu',
   'Free books',
   'Camera',
