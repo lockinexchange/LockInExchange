@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { BRAND } from '@/lib/brand/config';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'LOCK IN EXCHANGE — Global Barter Ecosystem',
-    short_name: 'LOCK IN EX',
-    description: 'Have Something. Need Something. Lock In an Exchange. 100% cashless barter.',
+    name: `${BRAND.name} — Global Exchange Ecosystem`,
+    short_name: BRAND.shortName,
+    description: BRAND.tagline,
     start_url: '/',
     display: 'standalone',
     background_color: '#f8fafc',

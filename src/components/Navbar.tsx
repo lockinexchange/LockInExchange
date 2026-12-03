@@ -202,7 +202,7 @@ export function Navbar() {
                   <div className="border-b border-slate-100 px-3 py-2">
                     <p className="text-xs font-bold text-slate-900">Aarav Shrestha</p>
                     <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
-                      <Sparkles className="h-3 w-3" /> 150 EXs · Founding Exchanger
+                      <Sparkles className="h-3 w-3" /> 150 ExP · Founding Exchanger
                     </p>
                   </div>
                   <div className="py-1 text-xs">
@@ -211,7 +211,8 @@ export function Navbar() {
                       { href: '/explore', label: 'My Listings', icon: Layers },
                       { href: '/exchange', label: 'My Exchange Offers', icon: ArrowLeftRight },
                       { href: '/exchange', label: 'Messages', icon: MessageSquare },
-                      { href: '/exs', label: 'EXs & Achievements', icon: Award },
+                      { href: '/exp', label: 'My ExP', icon: Award },
+                      { href: '/profile#vault', label: 'My Vault Submissions', icon: Layers },
                       { href: '/profile', label: 'Settings', icon: Settings },
                       { href: '/admin', label: 'Admin Panel', icon: ShieldCheck },
                     ].map((item) => {

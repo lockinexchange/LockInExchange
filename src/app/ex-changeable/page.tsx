@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
+  Archive,
   Calendar,
   CheckCircle2,
   GraduationCap,
@@ -12,14 +14,7 @@ import {
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
 import { trackEvent } from '@/lib/analytics/events';
-
-const SCHOOL_HASHTAGS = [
-  '#EXChangeableSchool',
-  '#LockInExchange',
-  '#ExchangeNotBuy',
-  '#HaveSomethingNeedSomething',
-  '#EXChangeable',
-];
+import { BRAND } from '@/lib/brand/config';
 
 export default function ExChangeablePage() {
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
@@ -27,6 +22,19 @@ export default function ExChangeablePage() {
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalCity, setProposalCity] = useState('');
   const [proposalSubmitted, setProposalSubmitted] = useState(false);
+
+  // School Campaign Application state
+  const [showSchoolForm, setShowSchoolForm] = useState(false);
+  const [schoolName, setSchoolName] = useState('');
+  const [schoolCity, setSchoolCity] = useState('Kathmandu');
+  const [officialEmail, setOfficialEmail] = useState('');
+  const [principalName, setPrincipalName] = useState('');
+  const [coordinatorName, setCoordinatorName] = useState('');
+  const [estimatedStudents, setEstimatedStudents] = useState('250');
+  const [proposedActivities, setProposedActivities] = useState('');
+  const [safeguardingConsent, setSafeguardingConsent] = useState(false);
+  const [schoolNotice, setSchoolNotice] = useState<string | null>(null);
+  const [schoolError, setSchoolError] = useState<string | null>(null);
 
   function handleRegister(eventId: string, eventTitle: string) {
     if (!registeredIds.includes(eventId)) {
@@ -43,6 +51,38 @@ export default function ExChangeablePage() {
     setProposalCity('');
   }
 
+  async function submitSchoolApplication(e: React.FormEvent) {
+    e.preventDefault();
+    setSchoolError(null);
+    setSchoolNotice(null);
+    const res = await fetch('/api/school-applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName,
+        city: schoolCity,
+        officialEmail,
+        principalName,
+        coordinatorName,
+        estimatedStudents: Number(estimatedStudents),
+        proposedActivities,
+        safeguardingConsent,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setSchoolError(data.error || 'Could not submit application');
+    } else {
+      setSchoolNotice(`Application submitted (${data.applicationId}). ${data.notice}`);
+      setSchoolName('');
+      setOfficialEmail('');
+      setPrincipalName('');
+      setCoordinatorName('');
+      setProposedActivities('');
+      setSafeguardingConsent(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-12">
       {/* Hero */}
@@ -54,9 +94,11 @@ export default function ExChangeablePage() {
           Where the Digital Exchange Comes to Life
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-700">
-          Attend official LOCK IN EXCHANGE physical markets, propose a moderated community edition
-          in your city, or bring the supervised <strong>EX Changeable School</strong> programme to
-          your campus.
+          Attend official physical exchange markets, propose a moderated community edition, discover{' '}
+          <Link href="/exchange-vault" className="font-bold text-teal-800 underline">
+            Exchange Vault
+          </Link>{' '}
+          items in person, or apply to become a recognised <strong>EX Changeable School</strong>.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button
@@ -66,16 +108,22 @@ export default function ExChangeablePage() {
           >
             <PlusCircle className="h-4 w-4" /> Organise an EX Changeable Event
           </button>
+          <Link
+            href="/exchange-vault"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+          >
+            <Archive className="h-4 w-4 text-amber-400" /> Explore the Exchange Vault
+          </Link>
           <a
             href="#school"
             className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50"
           >
-            <GraduationCap className="h-4 w-4 text-amber-600" /> Jump to EX Changeable School
+            <GraduationCap className="h-4 w-4 text-amber-600" /> Become an EX Changeable School
           </a>
         </div>
       </div>
 
-      {/* Community Event Proposal Form (Moderation Required) */}
+      {/* Community Event Proposal Form */}
       {showProposalForm && (
         <form
           onSubmit={submitEventProposal}
@@ -179,55 +227,133 @@ export default function ExChangeablePage() {
         </div>
       </section>
 
-      {/* NESTED PROGRAMME: EX CHANGEABLE SCHOOL */}
+      {/* NESTED CAMPAIGN: BECOME AN EX CHANGEABLE SCHOOL */}
       <section id="school" className="scroll-mt-24 rounded-3xl bg-amber-50 p-8 ring-1 ring-amber-200 space-y-6">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
-            <GraduationCap className="h-4 w-4" /> Nested Programme · EX Changeable School
-          </span>
-          <h2 className="font-display mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-            EX Changeable School — Exchange. Learn. Reuse. Share.
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm text-slate-700">
-            An educational initiative within the EX Changeable movement encouraging student-led
-            book drives, stationery swaps, uniform exchanges, and sports equipment sharing under
-            teacher and school coordinator oversight.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SCHOOL_HASHTAGS.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200"
-              >
-                {tag}
-              </span>
-            ))}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+              <GraduationCap className="h-4 w-4" /> EX Changeable School Campaign
+            </span>
+            <h2 className="font-display mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+              Turn Your School Into a Centre for Community Exchange.
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-700">
+              Join EX Changeable School and empower students to exchange, reuse, share, and support
+              their communities. Approved schools receive official recognition badges, coordinator
+              dashboards, and campaign toolkits.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {BRAND.hashtags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSchoolForm((v) => !v)}
+            className="shrink-0 rounded-xl bg-slate-900 px-5 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-teal-700"
+          >
+            {showSchoolForm ? 'Hide Application Form' : 'Apply for the Campaign'}
+          </button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3 text-xs">
-          <div className="rounded-2xl bg-white p-5 ring-1 ring-amber-200/70">
-            <h3 className="font-extrabold text-slate-900">School Clubs & Book Drives</h3>
-            <p className="mt-1.5 text-slate-600">
-              Register a school coordinator, establish a student exchange club, and run term-end
-              textbook and stationery exchange drives.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white p-5 ring-1 ring-amber-200/70">
-            <h3 className="font-extrabold text-slate-900">Interschool Activities</h3>
-            <p className="mt-1.5 text-slate-600">
-              Supervised interschool exchange days for sports gear, musical instruments, and
-              learning resources.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white p-5 ring-1 ring-amber-200/70">
-            <h3 className="font-extrabold text-slate-900">Consent-Based Media</h3>
-            <p className="mt-1.5 text-slate-600">
-              Schools can submit campaign stories and photos only with verified guardian consent and
-              human moderation prior to publication.
-            </p>
-          </div>
-        </div>
+        {/* Interactive School Application Form */}
+        {showSchoolForm && (
+          <form
+            onSubmit={submitSchoolApplication}
+            className="rounded-2xl border border-amber-300 bg-white p-6 shadow-sm space-y-4"
+          >
+            <h3 className="text-base font-extrabold text-slate-900">
+              Become an EX Changeable School — Official Application
+            </h3>
+            {schoolError && (
+              <p className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">{schoolError}</p>
+            )}
+            {schoolNotice && (
+              <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4" /> {schoolNotice}
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                required
+                value={schoolName}
+                onChange={(e) => setSchoolName(e.target.value)}
+                placeholder="Official School Name *"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                required
+                value={schoolCity}
+                onChange={(e) => setSchoolCity(e.target.value)}
+                placeholder="City / Location *"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                required
+                type="email"
+                value={officialEmail}
+                onChange={(e) => setOfficialEmail(e.target.value)}
+                placeholder="Official School Contact Email (kept private) *"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                required
+                value={principalName}
+                onChange={(e) => setPrincipalName(e.target.value)}
+                placeholder="Principal or Authorised Representative *"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                required
+                value={coordinatorName}
+                onChange={(e) => setCoordinatorName(e.target.value)}
+                placeholder="Campaign Coordinator Name *"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                min={10}
+                value={estimatedStudents}
+                onChange={(e) => setEstimatedStudents(e.target.value)}
+                placeholder="Estimated Participating Students"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={proposedActivities}
+              onChange={(e) => setProposedActivities(e.target.value)}
+              placeholder="Proposed activities (e.g., term-end book swap, stationery & uniform drive, interschool sports swap)"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+            />
+            <label className="flex items-start gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                required
+                checked={safeguardingConsent}
+                onChange={(e) => setSafeguardingConsent(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                We agree to the EX Changeable School Child Safeguarding Policy (guardian consent,
+                coordinator oversight, zero public exposure of student contact details).
+              </span>
+            </label>
+            <button
+              type="submit"
+              className="rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-teal-700"
+            >
+              Submit School Application
+            </button>
+          </form>
+        )}
 
         <div className="rounded-2xl border border-red-200 bg-red-50 p-5 space-y-2">
           <div className="flex items-center gap-2 text-red-800">

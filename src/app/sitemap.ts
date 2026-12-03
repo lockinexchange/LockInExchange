@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { store } from '@/lib/data/store';
+import { BRAND } from '@/lib/brand/config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://lockinexchange.com';
+  const baseUrl = BRAND.url;
   const staticRoutes = [
     '',
     '/explore',
@@ -12,8 +13,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/list',
     '/community-exchange',
     '/business-exchange',
+    '/exchange-vault',
     '/ex-changeable',
-    '/exs',
+    '/exp',
     '/founding-exchangers',
     '/legal',
   ];

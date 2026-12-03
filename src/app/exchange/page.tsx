@@ -121,7 +121,7 @@ function ExchangeHubContent() {
     const data = await res.json();
     if (res.ok) {
       if (data.exsAwarded) {
-        setFeedback(`It's official! Exchange locked in & completed. +${data.exsAwarded} EXs credited to both parties!`);
+        setFeedback(`It's official! Exchange completed. +${data.exsAwarded} ExP credited to both parties!`);
       } else {
         setFeedback(`Proposal updated (${data.proposal.status}).`);
       }
@@ -307,7 +307,7 @@ function ExchangeHubContent() {
                         className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Confirm Exchange Completed (Earn +100 EXs)
+                        Confirm Exchange Completed (Earn +100 ExP)
                       </button>
                     )}
                   </div>

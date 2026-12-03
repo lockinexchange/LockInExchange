@@ -1,19 +1,50 @@
 'use client';
 
-import { useState } from 'react';
-import { Bell, CheckCircle2, KeyRound, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Archive, Bell, CheckCircle2, KeyRound, User } from 'lucide-react';
+import { VaultSubmission } from '@/lib/vault/state-machine';
 
 export default function ProfilePage() {
   const [claimEmail, setClaimEmail] = useState('');
   const [claimResult, setClaimResult] = useState<string | null>(null);
+  const [vaultItems, setVaultItems] = useState<VaultSubmission[]>([]);
+  const [vaultMsg, setVaultMsg] = useState<string | null>(null);
   const [prefs, setPrefs] = useState({
     proposals: true,
     counteroffers: true,
     matches: true,
     community: true,
-    exRewards: true,
+    expRewards: true,
+    vaultUpdates: true,
     quietHours: '22:00 - 07:00',
   });
+
+  async function loadMyVault() {
+    const res = await fetch('/api/vault?scope=mine&ownerId=usr-aarav');
+    const data = await res.json();
+    setVaultItems(data.items || []);
+  }
+
+  useEffect(() => {
+    loadMyVault();
+  }, []);
+
+  async function withdrawVaultSubmission(id: string) {
+    setVaultMsg(null);
+    const res = await fetch('/api/vault', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, nextStatus: 'withdrawn', actorRole: 'owner', actorId: 'usr-aarav' }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setVaultMsg('Vault request withdrawn prior to physical intake.');
+      loadMyVault();
+    } else {
+      setVaultMsg(data.error);
+    }
+  }
 
   async function handleClaim(e: React.FormEvent) {
     e.preventDefault();
@@ -32,17 +63,73 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
-      <div className="flex items-center gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-600 text-white">
-          <User className="h-7 w-7" />
+      <div className="flex items-center justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-600 text-white">
+            <User className="h-7 w-7" />
+          </div>
+          <div>
+            <h1 className="text-xl font-extrabold text-slate-900">Aarav Shrestha</h1>
+            <p className="text-xs text-slate-500">
+              Founding Exchanger · Kathmandu, NP · Personal contact hidden by default
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900">Aarav Shrestha</h1>
-          <p className="text-xs text-slate-500">
-            Founding Exchanger · Kathmandu, NP · Personal contact hidden by default
-          </p>
-        </div>
+        <Link
+          href="/exp"
+          className="rounded-xl bg-amber-50 px-4 py-2 text-xs font-extrabold text-amber-800 ring-1 ring-amber-200"
+        >
+          150 ExP
+        </Link>
       </div>
+
+      {/* My Exchange Vault */}
+      <section id="vault" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-slate-900">
+            <Archive className="h-4 w-4 text-teal-600" />
+            <h2 className="text-sm font-extrabold">My Exchange Vault</h2>
+          </div>
+          <Link href="/exchange-vault" className="text-xs font-bold text-teal-700 hover:underline">
+            + Submit New Item
+          </Link>
+        </div>
+        {vaultMsg && <p className="text-xs font-bold text-teal-700">{vaultMsg}</p>}
+        {vaultItems.length === 0 ? (
+          <p className="text-xs text-slate-500">No Exchange Vault submissions yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {vaultItems.map((v) => (
+              <div key={v.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-slate-900">{v.title}</span>
+                  <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-teal-800">
+                    {v.status.replaceAll('_', ' ')}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Ref: <span className="font-mono">{v.submissionRef}</span>
+                  {v.inventoryId ? ` · Inventory ID: ${v.inventoryId}` : ''}
+                </p>
+                {v.allocatedEventTitle && (
+                  <p className="text-[11px] font-semibold text-amber-800">
+                    Allocated Event: {v.allocatedEventTitle}
+                  </p>
+                )}
+                {['submission_requested', 'info_required', 'approved'].includes(v.status) && (
+                  <button
+                    type="button"
+                    onClick={() => withdrawVaultSubmission(v.id)}
+                    className="mt-1 rounded-lg border border-red-200 px-3 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
+                  >
+                    Withdraw Request (Pre-Intake)
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Claim Guest Listings */}
       <form onSubmit={handleClaim} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
@@ -78,15 +165,16 @@ export default function ProfilePage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
         <div className="flex items-center gap-2 text-slate-900">
           <Bell className="h-4 w-4 text-teal-600" />
-          <h2 className="text-sm font-extrabold">EX Notification Settings & Quiet Hours</h2>
+          <h2 className="text-sm font-extrabold">Notification Settings & Quiet Hours</h2>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 text-xs">
           {[
-            ['proposals', 'New EX Proposals'],
-            ['counteroffers', 'EX Counteroffers'],
+            ['proposals', 'New Exchange Proposals'],
+            ['counteroffers', 'Counteroffers'],
             ['matches', 'Wishlist & Preferred Matches'],
+            ['vaultUpdates', 'Exchange Vault Custody Updates'],
             ['community', 'Community & Event Buzz'],
-            ['exRewards', 'EXs Earned & Achievements'],
+            ['expRewards', 'ExP Earned & Achievements'],
           ].map(([key, label]) => (
             <label key={key} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold">
               <input

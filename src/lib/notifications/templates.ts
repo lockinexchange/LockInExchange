@@ -7,11 +7,15 @@ export type ExNotificationKey =
   | 'completed'
   | 'new_listing'
   | 'preferred_match'
+  | 'exp_points'
   | 'ex_points'
   | 'return'
   | 'community'
   | 'business'
-  | 'school';
+  | 'school'
+  | 'vault_approved'
+  | 'vault_received'
+  | 'vault_allocated';
 
 export interface NotificationTemplate {
   key: ExNotificationKey;
@@ -22,33 +26,33 @@ export interface NotificationTemplate {
 export const EX_NOTIFICATION_TEMPLATES: Record<ExNotificationKey, NotificationTemplate> = {
   new_ex: {
     key: 'new_ex',
-    title: 'New EX!',
-    body: 'Your new EX is sending you an offer!',
+    title: 'New Exchange Offer!',
+    body: 'Someone has sent you a new exchange proposal.',
   },
   new_offer: {
     key: 'new_offer',
-    title: 'New EX Proposal',
-    body: 'Someone has a new EX proposal for you.',
+    title: 'New Exchange Proposal',
+    body: 'Someone has a new exchange proposal for you.',
   },
   old_ex: {
     key: 'old_ex',
-    title: 'Your Old EX is Back',
-    body: 'Your old EX has made a new offer!',
+    title: 'New Offer From a Past Partner',
+    body: 'Someone you previously connected with has made a new exchange offer!',
   },
   counteroffer: {
     key: 'counteroffer',
-    title: 'EX Counteroffer',
-    body: 'Things are getting interesting. Your EX has a counteroffer.',
+    title: 'Exchange Counteroffer',
+    body: 'Things are moving! You have received a counteroffer on your exchange proposal.',
   },
   match: {
     key: 'match',
     title: 'Exchange Match',
-    body: 'Looks like you two have something in common. A new exchange match is waiting.',
+    body: 'A new exchange opportunity matches your interests.',
   },
   completed: {
     key: 'completed',
-    title: 'EX Locked In!',
-    body: "It's official! You and your EX have successfully locked in an exchange.",
+    title: 'Exchange Complete!',
+    body: "It's official! Both parties have confirmed your completed exchange.",
   },
   new_listing: {
     key: 'new_listing',
@@ -57,33 +61,53 @@ export const EX_NOTIFICATION_TEMPLATES: Record<ExNotificationKey, NotificationTe
   },
   preferred_match: {
     key: 'preferred_match',
-    title: 'Preferred EX Match',
-    body: 'Your next EX might be waiting. Something matching your wishlist just arrived.',
+    title: 'Preferred Match',
+    body: 'Something matching your exchange preferences just arrived.',
+  },
+  exp_points: {
+    key: 'exp_points',
+    title: 'ExP Earned!',
+    body: 'Congratulations! Your completed exchange earned you {{points}} ExP.',
   },
   ex_points: {
     key: 'ex_points',
-    title: 'EXs Earned!',
-    body: 'Congratulations! Your exchange earned you {{points}} EXs.',
+    title: 'ExP Earned!',
+    body: 'Congratulations! Your completed exchange earned you {{points}} ExP.',
   },
   return: {
     key: 'return',
-    title: 'Missing Your EX?',
-    body: 'Missing your EX? There are new exchange opportunities waiting.',
+    title: 'New Exchanges Waiting',
+    body: 'There are new exchange opportunities waiting in your community.',
   },
   community: {
     key: 'community',
-    title: 'EX Community Buzz',
-    body: 'Your EX community is buzzing. New opportunities are waiting.',
+    title: 'Community Buzz',
+    body: 'Your exchange community is buzzing. New opportunities are waiting.',
   },
   business: {
     key: 'business',
-    title: 'Business EX Partner',
-    body: 'Your business could have a new EX partner.',
+    title: 'Business Exchange Partner',
+    body: 'Your business could have a new exchange partner.',
   },
   school: {
     key: 'school',
     title: 'EX Changeable School',
     body: 'Your school community has new exchange opportunities.',
+  },
+  vault_approved: {
+    key: 'vault_approved',
+    title: 'Exchange Vault Submission Approved',
+    body: 'Your item submission ({{ref}}) is approved for physical intake. Follow drop-off instructions.',
+  },
+  vault_received: {
+    key: 'vault_received',
+    title: 'Item Received in Exchange Vault',
+    body: 'Your item ({{inventoryId}}) has been physically received, inspected, and stored in the Exchange Vault.',
+  },
+  vault_allocated: {
+    key: 'vault_allocated',
+    title: 'Vault Item Allocated to EX Changeable Event',
+    body: 'Your Vault item ({{inventoryId}}) has been selected for display at an upcoming EX Changeable event!',
   },
 };
 

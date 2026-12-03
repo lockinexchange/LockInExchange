@@ -8,6 +8,9 @@ export type Permission =
   | 'exchanges:investigate'
   | 'communities:manage'
   | 'events:approve'
+  | 'vault:review'
+  | 'vault:intake'
+  | 'vault:allocate'
   | 'ex_ledger:adjust'
   | 'business:verify'
   | 'schools:manage'
@@ -17,56 +20,52 @@ export type Permission =
   | 'roles:assign'
   | 'audit_logs:read';
 
+const ALL_PERMISSIONS: Permission[] = [
+  'users:read',
+  'users:suspend',
+  'listings:moderate',
+  'categories:manage',
+  'exchanges:investigate',
+  'communities:manage',
+  'events:approve',
+  'vault:review',
+  'vault:intake',
+  'vault:allocate',
+  'ex_ledger:adjust',
+  'business:verify',
+  'schools:manage',
+  'analytics:view',
+  'social:manage',
+  'ai_agents:supervise',
+  'roles:assign',
+  'audit_logs:read',
+];
+
 const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
-  super_admin: [
-    'users:read',
-    'users:suspend',
-    'listings:moderate',
-    'categories:manage',
-    'exchanges:investigate',
-    'communities:manage',
-    'events:approve',
-    'ex_ledger:adjust',
-    'business:verify',
-    'schools:manage',
-    'analytics:view',
-    'social:manage',
-    'ai_agents:supervise',
-    'roles:assign',
-    'audit_logs:read',
-  ],
-  platform_admin: [
-    'users:read',
-    'users:suspend',
-    'listings:moderate',
-    'categories:manage',
-    'exchanges:investigate',
-    'communities:manage',
-    'events:approve',
-    'ex_ledger:adjust',
-    'business:verify',
-    'schools:manage',
-    'analytics:view',
-    'social:manage',
-    'ai_agents:supervise',
-    'audit_logs:read',
-  ],
+  super_admin: ALL_PERMISSIONS,
+  platform_admin: ALL_PERMISSIONS.filter((p) => p !== 'roles:assign'),
   operations_manager: [
     'users:read',
     'listings:moderate',
     'exchanges:investigate',
     'communities:manage',
     'events:approve',
+    'vault:review',
+    'vault:allocate',
     'analytics:view',
     'audit_logs:read',
   ],
   content_manager: ['listings:moderate', 'communities:manage', 'social:manage'],
   listing_moderator: ['listings:moderate', 'categories:manage'],
   community_manager: ['communities:manage', 'users:read'],
-  event_manager: ['events:approve', 'communities:manage'],
+  event_manager: ['events:approve', 'communities:manage', 'vault:allocate'],
+  vault_manager: ['vault:review', 'vault:intake', 'vault:allocate', 'audit_logs:read'],
+  vault_inventory_officer: ['vault:intake', 'vault:allocate', 'audit_logs:read'],
   ex_rewards_manager: ['ex_ledger:adjust', 'analytics:view', 'audit_logs:read'],
+  exp_manager: ['ex_ledger:adjust', 'analytics:view', 'audit_logs:read'],
   business_verification_manager: ['business:verify', 'users:read'],
-  school_programme_coordinator: ['schools:manage', 'events:approve'],
+  school_programme_manager: ['schools:manage', 'events:approve', 'audit_logs:read'],
+  school_programme_coordinator: ['schools:manage'],
   customer_support: ['users:read', 'exchanges:investigate', 'listings:moderate'],
   data_analyst: ['analytics:view'],
   social_media_manager: ['social:manage', 'analytics:view'],

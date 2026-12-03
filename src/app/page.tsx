@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  Archive,
   ArrowRight,
   Award,
   Building2,
@@ -11,6 +12,7 @@ import {
 import { store } from '@/lib/data/store';
 import { ListingCard } from '@/components/ListingCard';
 import { ExchangeInspirationWidget } from '@/components/ExchangeInspirationWidget';
+import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -186,7 +188,7 @@ export default function HomePage() {
                 Simple 4-Step Process
               </span>
               <h2 className="font-display mt-1 text-2xl font-extrabold text-slate-900">
-                How LOCK IN EXCHANGE Works
+                How {BRAND.name} Works
               </h2>
             </div>
             <Link href="/how-it-works" className="text-xs font-bold text-teal-700 hover:underline">
@@ -214,7 +216,7 @@ export default function HomePage() {
               {
                 step: '04',
                 title: 'Complete the exchange',
-                body: 'Agree on details, arrange the handoff, and independently confirm completion to earn EXs.',
+                body: 'Agree on details, arrange the handoff, and independently confirm completion to earn ExP.',
               },
             ].map((s) => (
               <div key={s.step} className="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200/70">
@@ -268,7 +270,35 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5.9 EX CHANGEABLE (WITH NESTED SCHOOL) + 5.10 EXs + 5.11 FOUNDING EXCHANGERS */}
+      {/* 5.6 ONLINE EXCHANGE VAULT */}
+      <section className="mx-auto max-w-7xl px-4">
+        <div className="flex flex-col justify-between gap-6 rounded-3xl border border-teal-200 bg-gradient-to-br from-slate-900 to-teal-950 p-7 text-white shadow-sm sm:p-10 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-amber-300">
+              <Archive className="h-3.5 w-3.5" /> The Exchange Vault
+            </span>
+            <h2 className="font-display text-2xl font-extrabold sm:text-3xl">
+              Not Finding the Right Exchange? Don&apos;t Give Up on What You Have.
+            </h2>
+            <p className="text-sm text-slate-200">
+              Submit your item to the Exchange Vault. With your approval and successful physical
+              intake, it can become available for discovery at future <strong>EX Changeable</strong>{' '}
+              events.
+            </p>
+            <p className="text-[11px] text-teal-200/80">
+              Online submission is a review request—not automatic acceptance or guaranteed physical storage.
+            </p>
+          </div>
+          <Link
+            href="/exchange-vault"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-5 py-3.5 text-xs font-extrabold text-slate-950 shadow-md transition hover:bg-amber-300"
+          >
+            Submit to the Exchange Vault <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
+      {/* 5.7 EX CHANGEABLE (WITH NESTED SCHOOL) + 5.8 ExP + 5.9 FOUNDING EXCHANGERS */}
       <section className="mx-auto grid max-w-7xl gap-6 px-4 lg:grid-cols-3">
         <div className="rounded-3xl bg-teal-50 p-7 ring-1 ring-teal-200 flex flex-col justify-between">
           <div>
@@ -279,30 +309,30 @@ export default function HomePage() {
               Physical Markets & School Programme
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-700">
-              Meet neighbours at live EX Changeable markets or join the supervised{' '}
-              <strong>EX Changeable School</strong> programme for student book and gear swaps.
+              Meet neighbours at live EX Changeable markets or apply to become a recognised{' '}
+              <strong>EX Changeable School</strong> for student book and gear swaps.
             </p>
           </div>
           <Link href="/ex-changeable" className="mt-5 inline-block text-xs font-bold text-teal-800 hover:underline">
-            Explore Events & School Programme →
+            Explore Events & School Campaign →
           </Link>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-7 flex flex-col justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
-              <Award className="h-4 w-4" /> EXs Recognition
+              <Award className="h-4 w-4" /> ExP — Exchange Points
             </span>
             <h3 className="font-display mt-2 text-xl font-extrabold text-slate-900">
-              Earn EXs for Genuine Exchanges
+              Every Genuine Exchange Counts.
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Non-monetary recognition points credited when both parties confirm a real exchange.
-              Unlock badges and track your auditable ledger.
+              Unlock ExP Achievements and track your auditable ExP History.
             </p>
           </div>
-          <Link href="/exs" className="mt-5 inline-block text-xs font-bold text-teal-700 hover:underline">
-            View EXs & Achievements →
+          <Link href="/exp" className="mt-5 inline-block text-xs font-bold text-teal-700 hover:underline">
+            View ExP Balance & Achievements →
           </Link>
         </div>
 

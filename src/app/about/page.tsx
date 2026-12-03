@@ -50,7 +50,7 @@ export default function AboutPage() {
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-extrabold text-slate-900">EXs Recognition Points</h2>
+          <h2 className="text-base font-extrabold text-slate-900">ExP — Exchange Points</h2>
           <p className="mt-1.5 text-xs text-slate-600">
             Non-monetary participation points earned upon dual-confirmed completed exchanges and
             approved community contributions. Never sold or converted into cash.

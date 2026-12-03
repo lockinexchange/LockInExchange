@@ -31,8 +31,12 @@ const FAQS = [
     a: 'Yes. Business Exchange is built for registered companies, agencies, retailers, and hospitality venues to swap surplus inventory, equipment, venue access, and professional capabilities without cash settlement.',
   },
   {
-    q: 'How do EXs work? Are EXs money or cryptocurrency?',
-    a: 'EXs are non-monetary recognition points earned when both parties independently confirm a genuine completed exchange or participate in approved EX Changeable events. EXs are not money, not cryptocurrency, and cannot be bought, sold, or converted into cash.',
+    q: 'What is the Exchange Vault?',
+    a: 'If an item does not find a suitable online exchange partner, owners can request to submit it to the Exchange Vault. After review and physical intake inspection (with QR inventory tagging), eligible items can be displayed at future EX Changeable physical events.',
+  },
+  {
+    q: 'How do ExP (Exchange Points) work? Are ExP money or cryptocurrency?',
+    a: 'ExP (Exchange Points) are non-monetary recognition points earned when both parties independently confirm a genuine completed exchange or participate in approved EX Changeable events. ExP are not money, not cryptocurrency, and cannot be bought, sold, or converted into cash.',
   },
   {
     q: 'How can schools participate in EX Changeable School?',

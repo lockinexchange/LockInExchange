@@ -6,8 +6,17 @@ import { renderExNotification } from '@/lib/notifications/templates';
 import { getUnlockedAchievements } from '@/lib/ex-rewards/ledger';
 import { sanitizeAnalyticsPayload } from '@/lib/analytics/events';
 import { getSocialAccountStatuses } from '@/lib/social/manager';
+import { BRAND } from '@/lib/brand/config';
+import { canTransitionVaultStatus, isPhysicallyInVault } from '@/lib/vault/state-machine';
 
-describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () => {
+describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
+  it('centralizes brand identity around EXCHANGE and ExP without hardcoded Lock In', () => {
+    expect(BRAND.name).toBe('EXCHANGE');
+    expect(BRAND.name.toLowerCase()).not.toContain('lock in');
+    expect(BRAND.points.shortName).toBe('ExP');
+    expect(BRAND.points.fullName).toBe('Exchange Points');
+  });
+
   it('enforces the non-negotiable zero-cash rule by rejecting monetary fields', () => {
     expect(() =>
       assertNoMonetaryFields({ title: 'Camera', askingPrice: 500 })
@@ -50,21 +59,20 @@ describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () =>
     expect(claimed).toBe(1);
     expect(listing.isGuestListing).toBe(false);
     expect(listing.ownerId).toBe('usr-new-owner');
-    // Token is revoked after claiming
     expect(store.verifyGuestTokenForListing(listing.id, rawManagementToken)).toBeNull();
   });
 
-  it('prevents self-exchange and credits EXs only after dual confirmation', () => {
+  it('prevents self-exchange and credits ExP only after dual confirmation', () => {
     expect(() =>
       store.createProposal({
-        targetListingId: 'lst-1', // owned by usr-aarav
+        targetListingId: 'lst-1',
         proposerId: 'usr-aarav',
         proposerName: 'Aarav Shrestha',
         offeredItems: [{ title: 'Self Offer' }],
       })
     ).toThrow(/Self-exchange is not permitted/i);
 
-    const beforeMayaEx = store.getExBalance('usr-maya');
+    const beforeMayaExp = store.getExBalance('usr-maya');
     const prop = store.createProposal({
       targetListingId: 'lst-1',
       proposerId: 'usr-maya',
@@ -78,16 +86,26 @@ describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () =>
     ]);
     store.transitionProposal(prop.id, 'usr-maya', 'accepted');
 
-    // First party confirms -> not yet completed, 0 EXs awarded
     const first = store.confirmCompletion(prop.id, 'usr-maya');
     expect(first.proposal.status).toBe('agreed');
     expect(first.exsAwarded).toBe(0);
 
-    // Second party confirms -> completed & both earn +100 EXs
     const second = store.confirmCompletion(prop.id, 'usr-aarav');
     expect(second.proposal.status).toBe('completed');
     expect(second.exsAwarded).toBe(100);
-    expect(store.getExBalance('usr-maya')).toBe(beforeMayaEx + 100);
+    expect(store.getExBalance('usr-maya')).toBe(beforeMayaExp + 100);
+  });
+
+  it('enforces Exchange Vault custody transitions and staff-only intake RBAC', () => {
+    expect(canTransitionVaultStatus('submission_requested', 'approved')).toBe(true);
+    expect(canTransitionVaultStatus('submission_requested', 'exchanged')).toBe(false);
+    expect(isPhysicallyInVault('approved')).toBe(false);
+    expect(isPhysicallyInVault('physically_received')).toBe(true);
+
+    expect(hasPermission(['vault_inventory_officer'], 'vault:intake')).toBe(true);
+    expect(hasPermission(['listing_moderator'], 'vault:intake')).toBe(false);
+    expect(hasPermission(['school_programme_manager'], 'schools:manage')).toBe(true);
+    expect(hasPermission(['exp_manager'], 'ex_ledger:adjust')).toBe(true);
   });
 
   it('records an explicit audit log when sharing personal contact info', () => {
@@ -103,23 +121,14 @@ describe('LOCK IN EXCHANGE — Core Business Rules & End-to-End Journeys', () =>
     expect(store.contactShareAudits.some((a) => a.id === audit.id)).toBe(true);
   });
 
-  it('enforces granular 14-role RBAC permissions and EX achievements', () => {
-    expect(hasPermission(['listing_moderator'], 'listings:moderate')).toBe(true);
-    expect(hasPermission(['listing_moderator'], 'ex_ledger:adjust')).toBe(false);
-    expect(hasPermission(['ex_rewards_manager'], 'ex_ledger:adjust')).toBe(true);
-    expect(hasPermission(['data_analyst'], 'users:suspend')).toBe(false);
+  it('renders ExP notifications, unlocks ExP achievements, strips PII, and reports honest social OAuth', () => {
+    const notif = renderExNotification('exp_points', { points: 100 });
+    expect(notif.title).toBe('ExP Earned!');
+    expect(notif.body).toContain('100 ExP');
 
     const ach = getUnlockedAchievements(350);
-    expect(ach.map((a) => a.name)).toEqual(['First EX', 'EX Explorer']);
-  });
+    expect(ach.map((a) => a.name)).toEqual(['First Exchange', 'Exchange Explorer']);
 
-  it('renders branded EX notification templates', () => {
-    const notif = renderExNotification('ex_points', { points: 100 });
-    expect(notif.title).toBe('EXs Earned!');
-    expect(notif.body).toContain('100 EXs');
-  });
-
-  it('strips all PII fields before analytics dispatch and reports honest social OAuth status', () => {
     const clean = sanitizeAnalyticsPayload({
       category: 'electronics',
       email: 'secret@example.com',

@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { BRAND } from '@/lib/brand/config';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -17,28 +18,27 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://lockinexchange.com'),
+  metadataBase: new URL(BRAND.url),
   title: {
-    default: 'LOCK IN EXCHANGE — Have Something. Need Something. Exchange Something.',
-    template: '%s | LOCK IN EXCHANGE',
+    default: `${BRAND.name} — ${BRAND.tagline}`,
+    template: `%s | ${BRAND.name}`,
   },
-  description:
-    'Discover a smarter way to find what you need. Offer something you have, connect with people who have what you want, and make a cashless exchange happen.',
+  description: BRAND.description,
   icons: {
     icon: '/icon.svg',
     apple: '/icon.svg',
   },
   openGraph: {
     type: 'website',
-    siteName: 'LOCK IN EXCHANGE',
-    title: 'LOCK IN EXCHANGE — Global Barter & Exchange Ecosystem',
-    description: 'Have Something. Need Something. Exchange Something.',
-    url: 'https://lockinexchange.com',
+    siteName: BRAND.name,
+    title: `${BRAND.name} — Global Exchange Ecosystem`,
+    description: BRAND.tagline,
+    url: BRAND.url,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LOCK IN EXCHANGE',
-    description: 'Have Something. Need Something. Exchange Something.',
+    title: BRAND.name,
+    description: BRAND.tagline,
   },
 };
 
@@ -46,21 +46,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const orgJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'LOCK IN EXCHANGE',
-    alternateName: 'EX',
-    url: 'https://lockinexchange.com',
-    logo: 'https://lockinexchange.com/icon.svg',
-    slogan: 'Have Something. Need Something. Exchange Something.',
+    name: BRAND.name,
+    url: BRAND.url,
+    logo: `${BRAND.url}/icon.svg`,
+    slogan: BRAND.tagline,
   };
 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'LOCK IN EXCHANGE',
-    url: 'https://lockinexchange.com',
+    name: BRAND.name,
+    url: BRAND.url,
     potentialAction: {
       '@type': 'SearchAction',
-      target: 'https://lockinexchange.com/explore?q={search_term_string}',
+      target: `${BRAND.url}/explore?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };
