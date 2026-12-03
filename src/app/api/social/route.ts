@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     caption?: string;
     hashtags?: string[];
     scheduledFor?: string;
+    hasMedia?: boolean;
     ugcConsentVerified?: boolean;
   };
 
@@ -48,7 +49,8 @@ export async function POST(req: NextRequest) {
     contentType: body.contentType || 'image',
     caption: body.caption,
     hashtags: body.hashtags || ['#BabbalExchange'],
-    status: 'pending_approval',
+    hasMedia: body.hasMedia ?? true,
+    status: body.scheduledFor ? 'scheduled' : 'pending_approval',
     ugcConsentVerified: Boolean(body.ugcConsentVerified),
     scheduledFor: body.scheduledFor,
     createdBy: role,
@@ -64,6 +66,7 @@ export async function PATCH(req: NextRequest) {
     role?: AdminRole;
     postId: string;
     nextStatus: SocialPostStatus;
+    scheduledFor?: string;
   };
 
   const role: AdminRole = body.role || 'social_media_manager';
@@ -76,6 +79,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Post not found' }, { status: 404 });
   }
 
+  if (body.scheduledFor !== undefined) {
+    post.scheduledFor = body.scheduledFor;
+  }
+
   if (body.nextStatus === 'published') {
     const accounts = getSocialAccountStatuses();
     const missing = post.platforms.filter(
@@ -83,7 +90,7 @@ export async function PATCH(req: NextRequest) {
     );
     if (missing.length > 0) {
       post.status = 'failed';
-      post.publishLog = `Blocked: Official OAuth credentials not connected for ${missing.join(', ')}.`;
+      post.publishLog = `Blocked: Official OAuth credentials not connected for ${missing.join(', ')}. Add API keys in Vercel Environment Variables to enable live auto-publishing.`;
       return NextResponse.json(
         {
           post,
@@ -99,4 +106,17 @@ export async function PATCH(req: NextRequest) {
     post.approvedBy = role;
   }
   return NextResponse.json({ post });
+}
+
+export async function DELETE(req: NextRequest) {
+  const id = req.nextUrl.searchParams.get('id');
+  if (!id) {
+    return NextResponse.json({ error: 'Post id is required.' }, { status: 400 });
+  }
+  const idx = socialPosts.findIndex((p) => p.id === id);
+  if (idx === -1) {
+    return NextResponse.json({ error: 'Post not found.' }, { status: 404 });
+  }
+  socialPosts.splice(idx, 1);
+  return NextResponse.json({ ok: true });
 }

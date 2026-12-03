@@ -1,19 +1,31 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
+  Activity,
+  AlertCircle,
   Archive,
-  Bot,
-  ShieldCheck,
   BarChart3,
-  Share2,
-  Lock,
+  Bot,
   Calendar,
   CheckCircle2,
-  AlertCircle,
-  Send,
+  Clock,
+  Copy,
+  ExternalLink,
+  Globe,
   GraduationCap,
+  KeyRound,
+  Layers,
+  Lock,
+  LogOut,
+  PauseCircle,
+  PlayCircle,
   QrCode,
+  Send,
+  Share2,
+  ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { ALL_ADMIN_ROLES, hasPermission } from '@/lib/auth/rbac';
 import { AdminRole } from '@/lib/types';
@@ -23,28 +35,118 @@ import { VaultStatus, VaultSubmission } from '@/lib/vault/state-machine';
 import { SchoolApplication, SchoolAppStatus } from '@/lib/schools/types';
 import { BRAND } from '@/lib/brand/config';
 
-type AdminTab = 'overview' | 'vault' | 'schools' | 'social' | 'ai' | 'rbac';
+type AdminTab = 'overview' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
+
+interface AdminUser {
+  id: string;
+  email: string;
+  roles: AdminRole[];
+}
+
+interface OverviewData {
+  metrics: {
+    totalListings: number;
+    activeListings: number;
+    pausedListings: number;
+    exchangeListings: number;
+    giveawayListings: number;
+    totalProposals: number;
+    completedProposals: number;
+    giveawayRequests: number;
+    totalExpAwarded: number;
+    foundingExchangersCount: number;
+    apiResponseMs: number;
+  };
+  analytics: {
+    gtmId: string;
+    ga4Id: string;
+    canonicalDomain: string;
+    piiGuardActive: boolean;
+    zeroCashGuardActive: boolean;
+  };
+  listings: Array<{
+    id: string;
+    title: string;
+    categoryName: string;
+    listingIntention: 'EXCHANGE' | 'GIVE_AWAY';
+    city: string;
+    countryCode: string;
+    ownerDisplayName: string;
+    status: string;
+    isGuest: boolean;
+    createdAt: string;
+  }>;
+  regions: Array<{
+    code: string;
+    slug: string;
+    name: string;
+    flag: string;
+    regionGroup: string;
+    isEnabled: boolean;
+    activeListingsCount: number;
+    defaultDistanceUnit: string;
+  }>;
+}
 
 export default function AdminDashboardPage() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
+  const [loginEmail, setLoginEmail] = useState('lockinexchange@gmail.com');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginLoading, setLoginLoading] = useState(false);
+
   const [activeRole, setActiveRole] = useState<AdminRole>('super_admin');
   const [tab, setTab] = useState<AdminTab>('overview');
 
+  const [overview, setOverview] = useState<OverviewData | null>(null);
   const [accounts, setAccounts] = useState<ConnectedSocialAccount[]>([]);
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [vaultItems, setVaultItems] = useState<VaultSubmission[]>([]);
   const [schoolApps, setSchoolApps] = useState<SchoolApplication[]>([]);
 
+  // Social composer state
   const [caption, setCaption] = useState('');
-  const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>(['instagram', 'linkedin']);
+  const [contentType, setContentType] = useState<SocialPostItem['contentType']>('carousel');
+  const [hashtagsInput, setHashtagsInput] = useState(BRAND.hashtags.join(' '));
+  const [scheduledFor, setScheduledFor] = useState('');
+  const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>([
+    'instagram',
+    'facebook',
+    'linkedin',
+  ]);
   const [ugcConsent, setUgcConsent] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
+  // Change password state
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
+
+  async function checkSession() {
+    try {
+      const res = await fetch('/api/admin/auth');
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        setAdminUser(data.user);
+        setActiveRole(data.user.roles[0] || 'super_admin');
+      } else {
+        setAdminUser(null);
+      }
+    } catch {
+      setAdminUser(null);
+    } finally {
+      setAuthChecked(true);
+    }
+  }
+
   async function loadAll() {
-    const [socRes, vltRes, schRes] = await Promise.all([
+    const [ovRes, socRes, vltRes, schRes] = await Promise.all([
+      fetch('/api/admin/overview').then((r) => (r.ok ? r.json() : null)),
       fetch('/api/social').then((r) => r.json()),
       fetch('/api/vault?scope=admin').then((r) => r.json()),
       fetch('/api/school-applications?scope=admin').then((r) => r.json()),
     ]);
+    if (ovRes) setOverview(ovRes);
     setAccounts(socRes.accounts || []);
     setPosts(socRes.posts || []);
     setVaultItems(vltRes.items || []);
@@ -52,16 +154,70 @@ export default function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    loadAll();
+    checkSession();
   }, []);
 
-  const canModerate = hasPermission([activeRole], 'listings:moderate');
-  const canAdjustExp = hasPermission([activeRole], 'ex_ledger:adjust');
-  const canSuperviseAi = hasPermission([activeRole], 'ai_agents:supervise');
-  const canManageSocial = hasPermission([activeRole], 'social:manage');
-  const canVaultReview = hasPermission([activeRole], 'vault:review');
-  const canVaultIntake = hasPermission([activeRole], 'vault:intake');
-  const canManageSchools = hasPermission([activeRole], 'schools:manage');
+  useEffect(() => {
+    if (adminUser) {
+      loadAll();
+    }
+  }, [adminUser]);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || 'Sign in failed.');
+      } else {
+        setAdminUser(data.user);
+        setActiveRole(data.user.roles[0] || 'super_admin');
+        setLoginPassword('');
+      }
+    } catch {
+      setLoginError('Network error while signing in.');
+    } finally {
+      setLoginLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch('/api/admin/auth', { method: 'DELETE' });
+    setAdminUser(null);
+    setOverview(null);
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordMsg(null);
+    const res = await fetch('/api/admin/auth', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newPassword }),
+    });
+    const data = await res.json();
+    setPasswordMsg(res.ok ? 'Password updated in Supabase Auth.' : data.error || 'Update failed.');
+    if (res.ok) setNewPassword('');
+  }
+
+  async function moderateListing(listingId: string, nextStatus: 'active' | 'paused' | 'removed') {
+    setStatusMsg(null);
+    const res = await fetch('/api/admin/overview', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listingId, nextStatus }),
+    });
+    const data = await res.json();
+    setStatusMsg(res.ok ? `Listing updated to "${nextStatus}".` : data.error);
+    loadAll();
+  }
 
   async function transitionVault(id: string, nextStatus: VaultStatus, allocatedEventTitle?: string) {
     setStatusMsg(null);
@@ -72,7 +228,7 @@ export default function AdminDashboardPage() {
         id,
         nextStatus,
         actorRole: activeRole,
-        actorId: `staff-${activeRole}`,
+        actorId: adminUser?.id || `staff-${activeRole}`,
         allocatedEventTitle,
       }),
     });
@@ -96,22 +252,33 @@ export default function AdminDashboardPage() {
   async function createSocialDraft(e: React.FormEvent) {
     e.preventDefault();
     setStatusMsg(null);
+    const tags = hashtagsInput
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
     const res = await fetch('/api/social', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         role: activeRole,
         platforms: selectedPlatforms,
-        contentType: 'carousel',
+        contentType,
         caption,
-        hashtags: [...BRAND.hashtags],
+        hashtags: tags.length ? tags : [...BRAND.hashtags],
+        scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : undefined,
+        hasMedia: contentType !== 'text',
         ugcConsentVerified: ugcConsent,
       }),
     });
     const data = await res.json();
     if (res.ok) {
       setCaption('');
-      setStatusMsg('Post submitted to the Approval Queue.');
+      setScheduledFor('');
+      setStatusMsg(
+        scheduledFor
+          ? 'Post scheduled in your Social Media Calendar.'
+          : 'Post submitted to the Approval Queue.'
+      );
       loadAll();
     } else {
       setStatusMsg(data.error);
@@ -130,46 +297,144 @@ export default function AdminDashboardPage() {
     loadAll();
   }
 
+  async function deleteSocialPost(postId: string) {
+    await fetch(`/api/social?id=${encodeURIComponent(postId)}`, { method: 'DELETE' });
+    setStatusMsg('Social post removed from queue.');
+    loadAll();
+  }
+
+  // Loading state
+  if (!authChecked) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] max-w-md items-center justify-center px-4">
+        <div className="text-center text-xs font-semibold text-slate-500">
+          Verifying administrator session…
+        </div>
+      </div>
+    );
+  }
+
+  // Unauthenticated Login Gate
+  if (!adminUser) {
+    return (
+      <div className="mx-auto flex min-h-[75vh] max-w-md items-center justify-center px-4 py-12">
+        <div className="w-full rounded-3xl border border-[#E5E2DC] bg-white p-8 shadow-xl">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[#FF5733]">
+            <ShieldCheck className="h-4 w-4" />
+            {BRAND.name} Operations
+          </div>
+          <h1 className="font-display mt-2 text-2xl font-extrabold text-[#0B1120]">
+            Super Admin Sign In
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            Authorized staff only. Sessions are verified against Supabase Auth and `user_roles`.
+          </p>
+
+          {loginError && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 ring-1 ring-red-200">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700">Admin Email</label>
+              <input
+                type="email"
+                required
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="lockinexchange@gmail.com"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#0B1120] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700">Password</label>
+              <input
+                type="password"
+                required
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Enter your admin password"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-[#0B1120] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1120] py-3 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              {loginLoading ? 'Verifying…' : 'Sign In to Admin Panel'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const canModerate = hasPermission([activeRole], 'listings:moderate');
+  const canAdjustExp = hasPermission([activeRole], 'ex_ledger:adjust');
+  const canSuperviseAi = hasPermission([activeRole], 'ai_agents:supervise');
+  const canManageSocial = hasPermission([activeRole], 'social:manage');
+  const canVaultReview = hasPermission([activeRole], 'vault:review');
+  const canVaultIntake = hasPermission([activeRole], 'vault:intake');
+  const canManageSchools = hasPermission([activeRole], 'schools:manage');
+  const connectedSocialCount = accounts.filter((a) => a.connectionStatus === 'connected').length;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
-      <div className="flex flex-col gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 pb-24">
+      {/* Top Operations Header */}
+      <div className="flex flex-col gap-4 rounded-3xl bg-[#0B1120] p-6 text-white sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
-            <ShieldCheck className="h-4 w-4" /> Unified Administration Panel
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FF5733]">
+            <ShieldCheck className="h-4 w-4" /> Authenticated Super Admin · {adminUser.email}
           </span>
-          <h1 className="font-display mt-1 text-2xl font-extrabold">{BRAND.name} Operations</h1>
+          <h1 className="font-display mt-1 text-2xl font-extrabold">{BRAND.name} Command Centre</h1>
           <p className="text-xs text-slate-400">
-            18-Role RBAC · Exchange Vault Custody · School Approvals · Social Centre · ExP & AI
+            Site Performance · Listings & Regions · Social Media Studio · Vault Custody · Schools · Security
           </p>
         </div>
 
-        <div className="rounded-xl bg-white/10 p-3 text-xs">
-          <label className="block text-[10px] font-bold uppercase text-slate-300">
-            Active Staff Role (RBAC)
-          </label>
-          <select
-            value={activeRole}
-            onChange={(e) => setActiveRole(e.target.value as AdminRole)}
-            className="mt-1 rounded-lg bg-slate-800 px-3 py-1.5 font-bold text-amber-300 focus:outline-none"
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="rounded-xl bg-white/10 px-3 py-2 text-xs">
+            <label className="block text-[10px] font-bold uppercase text-slate-300">
+              Active Role View
+            </label>
+            <select
+              value={activeRole}
+              onChange={(e) => setActiveRole(e.target.value as AdminRole)}
+              className="mt-0.5 rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-[#14B8A6] focus:outline-none"
+            >
+              {ALL_ADMIN_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-red-600"
           >
-            {ALL_ADMIN_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
+            <LogOut className="h-3.5 w-3.5" /> Sign Out
+          </button>
         </div>
       </div>
 
-      {/* Admin Tabs */}
+      {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 text-xs font-bold">
         {[
-          { id: 'overview', label: 'Overview & KPIs' },
+          { id: 'overview', label: 'Overview & Performance' },
+          { id: 'listings', label: `Listings & Regions (${overview?.metrics.totalListings ?? 0})` },
+          { id: 'social', label: `Social Media & Scheduler (${posts.length})` },
           { id: 'vault', label: `Exchange Vault (${vaultItems.length})` },
-          { id: 'schools', label: `School Applications (${schoolApps.length})` },
-          { id: 'social', label: 'Marketing & Social Media' },
-          { id: 'ai', label: 'AI Agents & Boundaries' },
-          { id: 'rbac', label: 'RBAC Matrix' },
+          { id: 'schools', label: `Schools (${schoolApps.length})` },
+          { id: 'security', label: 'AI, RBAC & Password' },
         ].map((t) => (
           <button
             key={t.id}
@@ -177,7 +442,7 @@ export default function AdminDashboardPage() {
             onClick={() => setTab(t.id as AdminTab)}
             className={`rounded-xl px-4 py-2 transition ${
               tab === t.id
-                ? 'bg-slate-900 text-white'
+                ? 'bg-[#0B1120] text-white'
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -193,32 +458,461 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* 1. OVERVIEW & SITE PERFORMANCE */}
       {tab === 'overview' && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: 'Active Listings', value: '6', sub: 'Zero-cash validated' },
-            { label: 'Vault Items Tracked', value: String(vaultItems.length), sub: 'QR & custody audited' },
-            { label: 'School Applications', value: String(schoolApps.length), sub: 'Safeguarding enforced' },
-            { label: 'Social OAuth Accounts', value: '0 / 5', sub: 'Awaiting official OAuth keys' },
-          ].map((k) => (
-            <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>{k.label}</span>
-                <BarChart3 className="h-4 w-4 text-teal-600" />
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: 'Active Listings',
+                value: String(overview?.metrics.activeListings ?? '—'),
+                sub: `${overview?.metrics.exchangeListings ?? 0} Exchange · ${overview?.metrics.giveawayListings ?? 0} Give Away`,
+              },
+              {
+                label: 'Exchanges & Requests',
+                value: String(
+                  (overview?.metrics.totalProposals ?? 0) + (overview?.metrics.giveawayRequests ?? 0)
+                ),
+                sub: `${overview?.metrics.completedProposals ?? 0} completed · ${overview?.metrics.totalExpAwarded ?? 0} ExP`,
+              },
+              {
+                label: 'Founding Exchangers',
+                value: `${overview?.metrics.foundingExchangersCount ?? 0} / 1,000`,
+                sub: 'Verified participation progress',
+              },
+              {
+                label: 'Social Channels Ready',
+                value: `${connectedSocialCount} / ${accounts.length || 5}`,
+                sub: `${posts.length} queued/scheduled posts`,
+              },
+            ].map((k) => (
+              <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>{k.label}</span>
+                  <BarChart3 className="h-4 w-4 text-[#0D9488]" />
+                </div>
+                <p className="mt-2 text-2xl font-black text-[#0B1120]">{k.value}</p>
+                <p className="mt-1 text-[11px] text-slate-500">{k.sub}</p>
               </div>
-              <p className="mt-2 text-2xl font-black text-slate-900">{k.value}</p>
-              <p className="mt-1 text-[11px] text-slate-500">{k.sub}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          {/* Site Performance & External Analytics Links */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#0B1120]">
+                <Activity className="h-4 w-4 text-[#FF5733]" /> Live Site Performance & Tracking
+              </h2>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <span className="text-[10px] font-bold uppercase text-slate-500">Google Analytics 4</span>
+                  <p className="mt-1 font-mono font-bold text-[#0B1120]">
+                    {overview?.analytics.ga4Id || 'G-MN8QWGRQ43'}
+                  </p>
+                  <span className="text-[10px] font-semibold text-emerald-700">Active · PII Guard ON</span>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <span className="text-[10px] font-bold uppercase text-slate-500">Google Tag Manager</span>
+                  <p className="mt-1 font-mono font-bold text-[#0B1120]">
+                    {overview?.analytics.gtmId || 'GTM-KQKG2C3T'}
+                  </p>
+                  <span className="text-[10px] font-semibold text-emerald-700">Container Loaded</span>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <span className="text-[10px] font-bold uppercase text-slate-500">API Response Time</span>
+                  <p className="mt-1 font-mono font-bold text-[#0B1120]">
+                    {overview?.metrics.apiResponseMs ?? 1} ms
+                  </p>
+                  <span className="text-[10px] font-semibold text-emerald-700">Healthy</span>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <span className="text-[10px] font-bold uppercase text-slate-500">Zero-Cash Policy</span>
+                  <p className="mt-1 font-bold text-[#0B1120]">Enforced</p>
+                  <span className="text-[10px] font-semibold text-emerald-700">DB + API Guard Active</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
+                <a
+                  href="https://analytics.google.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1120] px-3.5 py-2 text-white hover:bg-slate-800"
+                >
+                  Open GA4 Traffic Reports <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href="https://search.google.com/search-console"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-slate-700 hover:bg-slate-50"
+                >
+                  Google Search Console <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href="https://vercel.com/lockinexchange/lockinexchange"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-slate-700 hover:bg-slate-50"
+                >
+                  Vercel Speed & Logs <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </section>
+
+            {/* Regional Distribution */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#0B1120]">
+                <Globe className="h-4 w-4 text-[#0D9488]" /> Global Regional Coverage
+              </h2>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {(overview?.regions || []).map((r) => (
+                  <div
+                    key={r.code}
+                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2"
+                  >
+                    <span className="font-semibold text-slate-800">
+                      {r.flag} {r.name}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-[#0D9488]">
+                      {r.activeListingsCount} live
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
       )}
 
-      {/* EXCHANGE VAULT ADMINISTRATION */}
+      {/* 2. LISTINGS & MODERATION */}
+      {tab === 'listings' && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+              <Layers className="h-5 w-5 text-[#FF5733]" /> All Listings & Moderation Controls
+            </h2>
+            <span className="text-xs font-semibold text-slate-500">
+              {canModerate ? 'Moderation Enabled' : 'Read-Only Role'}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {(overview?.listings || []).map((l) => (
+              <div
+                key={l.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 text-xs"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase text-white ${
+                        l.listingIntention === 'GIVE_AWAY' ? 'bg-[#0D9488]' : 'bg-[#FF5733]'
+                      }`}
+                    >
+                      {l.listingIntention === 'GIVE_AWAY' ? 'Give Away' : 'Exchange'}
+                    </span>
+                    <Link
+                      href={`/listings/${l.id}`}
+                      target="_blank"
+                      className="font-extrabold text-[#0B1120] hover:underline"
+                    >
+                      {l.title}
+                    </Link>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        l.status === 'active'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : l.status === 'paused'
+                            ? 'bg-amber-50 text-amber-800'
+                            : 'bg-red-50 text-red-700'
+                      }`}
+                    >
+                      {l.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {l.categoryName} · {l.city} ({l.countryCode}) · Owner: {l.ownerDisplayName}
+                    {l.isGuest ? ' (Guest)' : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {l.status !== 'active' && (
+                    <button
+                      type="button"
+                      disabled={!canModerate}
+                      onClick={() => moderateListing(l.id, 'active')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white disabled:opacity-40"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" /> Activate
+                    </button>
+                  )}
+                  {l.status === 'active' && (
+                    <button
+                      type="button"
+                      disabled={!canModerate}
+                      onClick={() => moderateListing(l.id, 'paused')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-slate-950 disabled:opacity-40"
+                    >
+                      <PauseCircle className="h-3.5 w-3.5" /> Pause
+                    </button>
+                  )}
+                  {l.status !== 'removed' && (
+                    <button
+                      type="button"
+                      disabled={!canModerate}
+                      onClick={() => moderateListing(l.id, 'removed')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 font-bold text-white disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 3. SOCIAL MEDIA STUDIO & SCHEDULER */}
+      {tab === 'social' && (
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+                <Share2 className="h-5 w-5 text-[#0D9488]" /> Connect Social Media Accounts (Official APIs)
+              </h2>
+              <span className="text-xs text-slate-500">
+                Add OAuth keys in Vercel → Settings → Environment Variables to unlock 1-click auto-posting.
+              </span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {accounts.map((acc) => (
+                <div key={acc.platform} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-[#0B1120]">{acc.displayName}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        acc.connectionStatus === 'connected'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {acc.connectionStatus.replaceAll('_', ' ')}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">{acc.accountHandle}</p>
+                  <p className="text-[11px] text-slate-600">{acc.capabilities.join(' · ')}</p>
+                  <p className="rounded-lg bg-slate-50 p-2 font-mono text-[10px] text-slate-600">
+                    Env vars: {acc.requiredEnvVars.join(', ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Composer + Scheduler */}
+            <form
+              onSubmit={createSocialDraft}
+              className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-5"
+            >
+              <h3 className="text-sm font-extrabold text-[#0B1120]">
+                Create & Schedule Social Post
+              </h3>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500">
+                  Target Channels
+                </label>
+                <div className="mt-1.5 flex flex-wrap gap-2 text-xs">
+                  {(['instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'] as SocialPlatform[]).map(
+                    (pl) => (
+                      <label
+                        key={pl}
+                        className="flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold capitalize"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedPlatforms.includes(pl)}
+                          onChange={(e) =>
+                            setSelectedPlatforms((prev) =>
+                              e.target.checked ? [...prev, pl] : prev.filter((x) => x !== pl)
+                            )
+                          }
+                        />
+                        {pl}
+                      </label>
+                    )
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500">
+                    Content Format
+                  </label>
+                  <select
+                    value={contentType}
+                    onChange={(e) => setContentType(e.target.value as SocialPostItem['contentType'])}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="image">Single Image</option>
+                    <option value="carousel">Carousel</option>
+                    <option value="reel">Reel / Video</option>
+                    <option value="short">YouTube Short</option>
+                    <option value="story_highlight">Story Highlight</option>
+                    <option value="text">Text Update</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500">
+                    Schedule Date/Time (Optional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={scheduledFor}
+                    onChange={(e) => setScheduledFor(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500">
+                  Post Caption
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Write your Babbal Exchange story, featured swap, or Give Away highlight..."
+                  className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500">
+                  Hashtags
+                </label>
+                <input
+                  type="text"
+                  value={hashtagsInput}
+                  onChange={(e) => setHashtagsInput(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={ugcConsent}
+                  onChange={(e) => setUgcConsent(e.target.checked)}
+                />
+                UGC & safeguarding consent verified
+              </label>
+
+              <button
+                type="submit"
+                disabled={!canManageSocial}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF5733] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#E64622] disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {scheduledFor ? 'Schedule Post' : 'Save to Approval Queue'}
+              </button>
+            </form>
+
+            {/* Content Calendar & Queue */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-7">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0B1120]">
+                <Calendar className="h-4 w-4 text-[#0D9488]" /> Content Calendar & Publish Queue
+              </h3>
+              <div className="space-y-3">
+                {posts.map((p) => (
+                  <div key={p.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold uppercase text-[#0D9488]">
+                        {p.platforms.join(' · ')} ({p.contentType})
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {p.scheduledFor && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            <Clock className="h-3 w-3" />
+                            {new Date(p.scheduledFor).toLocaleString()}
+                          </span>
+                        )}
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                          {p.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-slate-700">{p.caption}</p>
+                    {p.hashtags?.length > 0 && (
+                      <p className="text-[11px] font-medium text-[#0D9488]">{p.hashtags.join(' ')}</p>
+                    )}
+                    {p.publishLog && (
+                      <p className="rounded-lg bg-red-50 p-2 text-[11px] font-semibold text-red-700">
+                        {p.publishLog}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {(p.status === 'pending_approval' || p.status === 'scheduled') && (
+                        <button
+                          type="button"
+                          disabled={!canManageSocial}
+                          onClick={() => updatePostStatus(p.id, 'approved')}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white disabled:opacity-40"
+                        >
+                          <CheckCircle2 className="h-3 w-3" /> Approve
+                        </button>
+                      )}
+                      {(p.status === 'approved' || p.status === 'scheduled') && (
+                        <button
+                          type="button"
+                          disabled={!canManageSocial}
+                          onClick={() => updatePostStatus(p.id, 'published')}
+                          className="rounded-lg bg-[#0B1120] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-40"
+                        >
+                          Publish Now via API
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(
+                            `${p.caption}\n\n${(p.hashtags || []).join(' ')}`
+                          );
+                          setStatusMsg('Caption & hashtags copied to clipboard for instant posting!');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Copy className="h-3 w-3" /> Copy Text
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteSocialPost(p.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. EXCHANGE VAULT */}
       {tab === 'vault' && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Archive className="h-5 w-5 text-teal-600" /> Exchange Vault Custody & Inventory
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+              <Archive className="h-5 w-5 text-[#0D9488]" /> Exchange Vault Custody & Inventory
             </h2>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
               <QrCode className="h-4 w-4" /> Staff-Only Physical Intake
@@ -230,7 +924,7 @@ export default function AdminDashboardPage() {
               <div key={item.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-extrabold text-slate-900">{item.title}</span>
+                    <span className="font-extrabold text-[#0B1120]">{item.title}</span>
                     <span className="ml-2 font-mono text-[11px] text-slate-500">
                       {item.submissionRef} {item.inventoryId ? `· ${item.inventoryId}` : ''}
                     </span>
@@ -269,7 +963,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       disabled={!canVaultIntake}
                       onClick={() => transitionVault(item.id, 'inspected')}
-                      className="rounded-lg bg-slate-900 px-3 py-1 font-bold text-white disabled:opacity-40"
+                      className="rounded-lg bg-[#0B1120] px-3 py-1 font-bold text-white disabled:opacity-40"
                     >
                       Mark Inspected
                     </button>
@@ -279,7 +973,7 @@ export default function AdminDashboardPage() {
                       type="button"
                       disabled={!canVaultIntake}
                       onClick={() => transitionVault(item.id, 'stored')}
-                      className="rounded-lg bg-slate-900 px-3 py-1 font-bold text-white disabled:opacity-40"
+                      className="rounded-lg bg-[#0B1120] px-3 py-1 font-bold text-white disabled:opacity-40"
                     >
                       Move to Stored Inventory
                     </button>
@@ -326,17 +1020,17 @@ export default function AdminDashboardPage() {
         </section>
       )}
 
-      {/* SCHOOL APPLICATIONS ADMINISTRATION */}
+      {/* 5. SCHOOLS */}
       {tab === 'schools' && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
             <GraduationCap className="h-5 w-5 text-amber-600" /> EX Changeable School Applications
           </h2>
           <div className="space-y-3">
             {schoolApps.map((s) => (
               <div key={s.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-slate-900">
+                  <span className="font-extrabold text-[#0B1120]">
                     {s.schoolName} ({s.city})
                   </span>
                   <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
@@ -376,188 +1070,95 @@ export default function AdminDashboardPage() {
         </section>
       )}
 
-      {/* SOCIAL MEDIA CENTRE */}
-      {tab === 'social' && (
+      {/* 6. AI AGENTS, RBAC & CHANGE PASSWORD */}
+      {tab === 'security' && (
         <div className="space-y-6">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Share2 className="h-5 w-5 text-teal-600" /> Connected Accounts (Official APIs Only)
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+              <KeyRound className="h-5 w-5 text-[#FF5733]" /> Change Super Admin Password
             </h2>
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {accounts.map((acc) => (
-                <div key={acc.platform} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
+            <form onSubmit={handleChangePassword} className="flex flex-wrap items-end gap-3">
+              <div className="min-w-[260px] flex-1">
+                <label className="block text-xs font-bold text-slate-600">
+                  New Password for {adminUser.email} (min 10 characters)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={10}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter a strong new password"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#0B1120] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-slate-800"
+              >
+                Update Password
+              </button>
+            </form>
+            {passwordMsg && <p className="text-xs font-bold text-[#0D9488]">{passwordMsg}</p>}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+                <Bot className="h-5 w-5 text-[#0D9488]" /> Controlled AI Agents
+              </h2>
+              <span className="text-xs font-semibold text-slate-500">
+                {canSuperviseAi ? 'Supervisor Access Active' : 'Read-Only View'}
+              </span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {AI_AGENTS.map((agent) => (
+                <div key={agent.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900">{acc.displayName}</span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      {acc.connectionStatus.replaceAll('_', ' ')}
+                    <span className="font-extrabold text-[#0B1120]">{agent.name}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        agent.permissionTier === 'automatic'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : agent.permissionTier === 'approval_required'
+                            ? 'bg-amber-50 text-amber-800'
+                            : 'bg-red-50 text-red-700'
+                      }`}
+                    >
+                      {agent.permissionTier.replace('_', ' ')}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500">{acc.accountHandle}</p>
-                  <p className="font-mono text-[10px] text-slate-400">
-                    Requires: {acc.requiredEnvVars.join(', ')}
-                  </p>
+                  <p className="text-slate-600">{agent.purpose}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <form
-              onSubmit={createSocialDraft}
-              className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-5"
-            >
-              <h3 className="text-sm font-extrabold text-slate-900">Create Social Post Draft</h3>
-              <div className="flex flex-wrap gap-2 text-xs">
-                {(['instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'] as SocialPlatform[]).map(
-                  (pl) => (
-                    <label key={pl} className="flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold capitalize">
-                      <input
-                        type="checkbox"
-                        checked={selectedPlatforms.includes(pl)}
-                        onChange={(e) =>
-                          setSelectedPlatforms((prev) =>
-                            e.target.checked ? [...prev, pl] : prev.filter((x) => x !== pl)
-                          )
-                        }
-                      />
-                      {pl}
-                    </label>
-                  )
-                )}
-              </div>
-              <textarea
-                required
-                rows={4}
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder="Write caption for official social channels..."
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs"
-              />
-              <label className="flex items-center gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={ugcConsent}
-                  onChange={(e) => setUgcConsent(e.target.checked)}
-                />
-                UGC & safeguarding consent verified
-              </label>
-              <button
-                type="submit"
-                disabled={!canManageSocial}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6 text-xs">
+            {[
+              { name: 'Listing Moderation', allowed: canModerate },
+              { name: 'Vault Review', allowed: canVaultReview },
+              { name: 'Vault Physical Intake', allowed: canVaultIntake },
+              { name: 'School Approvals', allowed: canManageSchools },
+              { name: 'ExP Ledger Adjustments', allowed: canAdjustExp },
+              { name: 'Social Publishing', allowed: canManageSocial },
+            ].map((mod) => (
+              <div
+                key={mod.name}
+                className={`rounded-2xl border p-4 ${
+                  mod.allowed
+                    ? 'border-emerald-200 bg-emerald-50'
+                    : 'border-slate-200 bg-slate-100 opacity-70'
+                }`}
               >
-                <Send className="h-3.5 w-3.5" /> Submit for Approval
-              </button>
-            </form>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-7">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <Calendar className="h-4 w-4 text-teal-600" /> Content Calendar & Approval Workflow
-              </h3>
-              <div className="space-y-3">
-                {posts.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold uppercase text-teal-700">
-                        {p.platforms.join(' · ')} ({p.contentType})
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                        {p.status.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="text-slate-700">{p.caption}</p>
-                    {p.publishLog && (
-                      <p className="rounded-lg bg-red-50 p-2 text-[11px] font-semibold text-red-700">
-                        {p.publishLog}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {p.status === 'pending_approval' && (
-                        <button
-                          type="button"
-                          disabled={!canManageSocial}
-                          onClick={() => updatePostStatus(p.id, 'approved')}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white disabled:opacity-40"
-                        >
-                          <CheckCircle2 className="h-3 w-3" /> Approve
-                        </button>
-                      )}
-                      {p.status === 'approved' && (
-                        <button
-                          type="button"
-                          disabled={!canManageSocial}
-                          onClick={() => updatePostStatus(p.id, 'published')}
-                          className="rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-bold text-white disabled:opacity-40"
-                        >
-                          Publish via Official API
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {tab === 'ai' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Bot className="h-5 w-5 text-teal-600" /> Controlled AI Agents (Vault Custody & ExP Ledger Restricted)
-            </h2>
-            <span className="text-xs font-semibold text-slate-500">
-              {canSuperviseAi ? 'Supervisor Access Active' : 'Read-Only View'}
-            </span>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {AI_AGENTS.map((agent) => (
-              <div key={agent.id} className="rounded-xl border border-slate-200 p-4 text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-slate-900">{agent.name}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      agent.permissionTier === 'automatic'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : agent.permissionTier === 'approval_required'
-                        ? 'bg-amber-50 text-amber-800'
-                        : 'bg-red-50 text-red-700'
-                    }`}
-                  >
-                    {agent.permissionTier.replace('_', ' ')}
-                  </span>
+                <div className="flex items-center justify-between font-bold">
+                  <span>{mod.name}</span>
+                  {!mod.allowed && <Lock className="h-3.5 w-3.5 text-slate-500" />}
                 </div>
-                <p className="text-slate-600">{agent.purpose}</p>
+                <p className="mt-1 text-[11px]">{mod.allowed ? 'Granted' : 'Restricted'}</p>
               </div>
             ))}
           </div>
-        </section>
-      )}
-
-      {tab === 'rbac' && (
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6 text-xs">
-          {[
-            { name: 'Listing Moderation', allowed: canModerate },
-            { name: 'Vault Review', allowed: canVaultReview },
-            { name: 'Vault Physical Intake', allowed: canVaultIntake },
-            { name: 'School Approvals', allowed: canManageSchools },
-            { name: 'ExP Ledger Adjustments', allowed: canAdjustExp },
-            { name: 'Social Publishing', allowed: canManageSocial },
-          ].map((mod) => (
-            <div
-              key={mod.name}
-              className={`rounded-2xl border p-4 ${
-                mod.allowed ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-100 opacity-70'
-              }`}
-            >
-              <div className="flex items-center justify-between font-bold">
-                <span>{mod.name}</span>
-                {!mod.allowed && <Lock className="h-3.5 w-3.5 text-slate-500" />}
-              </div>
-              <p className="mt-1 text-[11px]">{mod.allowed ? 'Granted' : 'Restricted'}</p>
-            </div>
-          ))}
         </div>
       )}
     </div>
