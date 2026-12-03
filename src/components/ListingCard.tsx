@@ -23,28 +23,28 @@ export function ListingCard({ listing }: { listing: Listing }) {
     'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80';
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#E5E2DC] bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#0B1120]/25 hover:shadow-lg">
       <Link href={`/listings/${listing.id}`} className="relative block aspect-[16/10] w-full overflow-hidden bg-slate-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
           alt={`${listing.title} available for ${isGiveAway ? 'free give away' : 'exchange'} in ${listing.city}`}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {isGiveAway ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0D9488] px-3 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white shadow">
               <Gift className="h-3 w-3" />
-              FREE — GIVE AWAY
+              FREE · GIVE AWAY
             </span>
           ) : (
-            <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            <span className="rounded-full bg-[#0B1120]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
               {LISTING_TYPE_LABELS[listing.listingType] || 'Exchange'}
             </span>
           )}
           {listing.division === 'business' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF5733] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
               <Building2 className="h-3 w-3" />
               Business EX
             </span>
@@ -124,8 +124,10 @@ export function ListingCard({ listing }: { listing: Listing }) {
           </div>
           <Link
             href={isGiveAway ? `/listings/${listing.id}` : `/exchange?target=${listing.id}`}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold text-white transition ${
-              isGiveAway ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-900 hover:bg-teal-700'
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white transition ${
+              isGiveAway
+                ? 'bg-[#0D9488] hover:bg-teal-700'
+                : 'bg-[#0B1120] hover:bg-[#FF5733]'
             }`}
           >
             {isGiveAway ? 'Request Item' : 'Make Offer'}

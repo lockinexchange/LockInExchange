@@ -1,23 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --ex-emerald: #0d9488;
-  --ex-emerald-dark: #0f766e;
-  --ex-amber: #f59e0b;
-  --ex-slate: #0f172a;
-  --ex-bg: #f8fafc;
-  --ex-surface: #ffffff;
-  --ex-border: #e2e8f0;
+  /* Babbal Exchange Core Design Tokens */
+  --babbal-navy: #0b1120;
+  --babbal-charcoal: #131c2e;
+  --babbal-coral: #ff5733;
+  --babbal-coral-hover: #e64622;
+  --babbal-teal: #0d9488;
+  --babbal-teal-bright: #14b8a6;
+  --babbal-bg: #f8f7f4;
+  --babbal-surface: #ffffff;
+  --babbal-border: #e5e2dc;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: var(--font-display), "Plus Jakarta Sans", Inter, sans-serif;
+  --font-athletic: var(--font-athletic), "Barlow Condensed", Impact, sans-serif;
 }
 
 body {
-  background-color: var(--ex-bg);
-  color: var(--ex-slate);
+  background-color: var(--babbal-bg);
+  color: var(--babbal-navy);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -25,11 +29,43 @@ body {
   font-family: var(--font-display), "Plus Jakarta Sans", sans-serif;
 }
 
-.ex-gradient-hero {
-  background: linear-gradient(135deg, #0f172a 0%, #115e59 60%, #0d9488 100%);
+.font-athletic {
+  font-family: var(--font-athletic), "Barlow Condensed", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Subtle Sports-Inspired Court/Track Hairline Grid */
+.bg-court-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.bg-court-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(11, 17, 32, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 17, 32, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@keyframes babbal-pass {
+  0%, 100% {
+    transform: translateX(-22px) rotate(45deg) scale(1);
+  }
+  50% {
+    transform: translateX(22px) rotate(225deg) scale(1.12);
+  }
+}
+
+.animate-babbal-pass {
+  animation: babbal-pass 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-babbal-pass {
+    animation: none;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

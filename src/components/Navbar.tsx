@@ -180,7 +180,7 @@ export function Navbar() {
 
             <Link
               href="/list"
-              className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700"
+              className="rounded-xl bg-[#FF5733] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#E64622]"
             >
               Start an Exchange
             </Link>
@@ -192,7 +192,7 @@ export function Navbar() {
                 onClick={() => setProfileOpen((v) => !v)}
                 aria-label="Profile menu"
                 aria-expanded={profileOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-900 text-xs font-bold text-white shadow-sm transition hover:ring-2 hover:ring-teal-500"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-[#0B1120] text-xs font-bold text-white shadow-sm transition hover:ring-2 hover:ring-[#FF5733]"
               >
                 <User className="h-4 w-4" />
               </button>
@@ -273,9 +273,9 @@ export function Navbar() {
           </Link>
           <Link
             href="/list"
-            className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-bold text-teal-600"
+            className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-bold text-[#FF5733]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-white shadow-md">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FF5733] text-white shadow-md">
               <PlusCircle className="h-5 w-5" />
             </span>
             <span>List</span>

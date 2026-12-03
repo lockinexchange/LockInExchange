@@ -8,21 +8,21 @@ interface BrandLogoProps {
 }
 
 /**
- * Concept 1 — Babbal Exchange "Interlocking Hands Spark":
- * Two minimalist curved palm forms reaching and interlocking around a central
- * 4-point brilliance spark (Babbal excellence + Nepali geometric symmetry).
+ * Approved Concept B — "The Exchange of an Object":
+ * Two sculptural, minimalist human/palm arcs reaching from opposite sides and
+ * passing a bold Electric Coral geometric diamond between them.
  */
 export function BrandSymbol({
   theme = 'light',
-  size = 36,
+  size = 38,
 }: {
   theme?: 'light' | 'dark' | 'mono';
   size?: number;
 }) {
-  const bg = theme === 'mono' ? '#0F172A' : theme === 'dark' ? '#1E293B' : '#0F172A';
-  const leftHand = theme === 'mono' ? '#FFFFFF' : '#14B8A6';
-  const rightHand = theme === 'mono' ? '#CBD5E1' : '#F59E0B';
-  const spark = '#FFFFFF';
+  const bg = theme === 'mono' ? '#0B1120' : theme === 'dark' ? '#162033' : '#0B1120';
+  const participantA = theme === 'mono' ? '#FFFFFF' : '#14B8A6';
+  const participantB = theme === 'mono' ? '#CBD5E1' : '#FFFFFF';
+  const exchangedObject = theme === 'mono' ? '#FFFFFF' : '#FF5733';
 
   return (
     <svg
@@ -35,22 +35,37 @@ export function BrandSymbol({
     >
       <rect width="64" height="64" rx="16" fill={bg} />
       <path
-        d="M14 36C14 25.5 22 18 32 18C37.5 18 41.5 21 43.5 25.2C40.2 26.8 36.2 26.5 33.4 24.4C29.4 21.4 23.2 23.6 22.4 29.1C21.8 33.2 24.6 36.6 28.5 37.3"
-        stroke={leftHand}
-        strokeWidth="5"
+        d="M13 38C13 26.5 21 18.5 31.5 18.5C35.8 18.5 39.2 20.1 41.6 22.8"
+        stroke={participantA}
+        strokeWidth="5.2"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
       <path
-        d="M50 28C50 38.5 42 46 32 46C26.5 46 22.5 43 20.5 38.8C23.8 37.2 27.8 37.5 30.6 39.6C34.6 42.6 40.8 40.4 41.6 34.9C42.2 30.8 39.4 27.4 35.5 26.7"
-        stroke={rightHand}
-        strokeWidth="5"
+        d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5"
+        stroke={participantA}
+        strokeWidth="4.4"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
       <path
-        d="M32 26.2L33.7 30.3L37.8 32L33.7 33.7L32 37.8L30.3 33.7L26.2 32L30.3 30.3L32 26.2Z"
-        fill={spark}
+        d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2"
+        stroke={participantB}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5"
+        stroke={participantB}
+        strokeWidth="4.4"
+        strokeLinecap="round"
+      />
+      <rect
+        x="27"
+        y="27"
+        width="10"
+        height="10"
+        rx="2.4"
+        transform="rotate(45 32 32)"
+        fill={exchangedObject}
       />
     </svg>
   );
@@ -69,10 +84,10 @@ export function ExpIcon({ size = 18, className = '' }: { size?: number; classNam
       aria-hidden="true"
       className={`shrink-0 ${className}`}
     >
-      <circle cx="12" cy="12" r="10" fill="#F59E0B" fillOpacity="0.16" stroke="#D97706" strokeWidth="1.8" />
-      <path d="M7.5 13C7.5 9.8 9.8 7.8 12.5 7.8" stroke="#0D9488" strokeWidth="2.1" strokeLinecap="round" />
-      <path d="M16.5 11C16.5 14.2 14.2 16.2 11.5 16.2" stroke="#D97706" strokeWidth="2.1" strokeLinecap="round" />
-      <path d="M12 9.2L12.8 11.2L14.8 12L12.8 12.8L12 14.8L11.2 12.8L9.2 12L11.2 11.2L12 9.2Z" fill="#0F172A" />
+      <circle cx="12" cy="12" r="10" fill="#FF5733" fillOpacity="0.14" stroke="#FF5733" strokeWidth="1.8" />
+      <path d="M7 13.5C7 10 9.5 7.5 12.5 7.5" stroke="#0D9488" strokeWidth="2.1" strokeLinecap="round" />
+      <path d="M17 10.5C17 14 14.5 16.5 11.5 16.5" stroke="#0B1120" strokeWidth="2.1" strokeLinecap="round" />
+      <rect x="10.2" y="10.2" width="3.6" height="3.6" rx="0.8" transform="rotate(45 12 12)" fill="#FF5733" />
     </svg>
   );
 }
@@ -83,22 +98,22 @@ export function BrandLogo({
   className = '',
 }: BrandLogoProps) {
   if (variant === 'symbol') {
-    return <BrandSymbol theme={theme} size={36} />;
+    return <BrandSymbol theme={theme} size={38} />;
   }
 
-  const textPrimary = theme === 'dark' ? 'text-white' : 'text-slate-900';
+  const textPrimary = theme === 'dark' ? 'text-white' : 'text-[#0B1120]';
   const textSub = theme === 'dark' ? 'text-slate-300' : 'text-slate-500';
-  const accent = theme === 'mono' ? textPrimary : 'text-teal-600';
+  const accent = theme === 'mono' ? textPrimary : 'text-[#FF5733]';
 
   if (variant === 'vertical') {
     return (
       <span className={`inline-flex flex-col items-center gap-2 ${className}`}>
-        <BrandSymbol theme={theme} size={48} />
+        <BrandSymbol theme={theme} size={50} />
         <span className="flex flex-col items-center leading-none">
-          <span className={`font-display text-base font-extrabold tracking-tight ${textPrimary}`}>
+          <span className={`font-display text-base font-extrabold tracking-tight uppercase ${textPrimary}`}>
             {BRAND.shortName}
           </span>
-          <span className={`font-display mt-0.5 text-[10px] font-bold tracking-[0.22em] uppercase ${textSub}`}>
+          <span className={`font-display mt-0.5 text-[10px] font-bold tracking-[0.26em] uppercase ${textSub}`}>
             E<span className={accent}>X</span>CHANGE
           </span>
         </span>
@@ -110,7 +125,7 @@ export function BrandLogo({
     return (
       <span className={`inline-flex items-center gap-2.5 ${className}`}>
         <BrandSymbol theme={theme} size={34} />
-        <span className={`font-display text-sm font-extrabold tracking-[0.08em] ${textPrimary}`}>
+        <span className={`font-display text-sm font-extrabold tracking-[0.1em] uppercase ${textPrimary}`}>
           E<span className={accent}>X</span> CHANGEABLE
         </span>
       </span>
@@ -121,7 +136,7 @@ export function BrandLogo({
     return (
       <span className={`inline-flex items-center gap-2 ${className}`}>
         <BrandSymbol theme={theme} size={32} />
-        <span className={`font-display text-sm font-extrabold tracking-tight ${textPrimary}`}>
+        <span className={`font-display text-sm font-extrabold tracking-tight uppercase ${textPrimary}`}>
           {BRAND.shortName} <span className={accent}>EX</span>
         </span>
       </span>
@@ -130,12 +145,12 @@ export function BrandLogo({
 
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <BrandSymbol theme={theme} size={36} />
+      <BrandSymbol theme={theme} size={38} />
       <span className="flex flex-col leading-none">
-        <span className={`font-display text-[15px] font-extrabold tracking-tight ${textPrimary}`}>
+        <span className={`font-display text-[15px] font-extrabold tracking-[0.04em] uppercase ${textPrimary}`}>
           {BRAND.shortName}
         </span>
-        <span className={`font-display mt-0.5 text-[10px] font-bold tracking-[0.22em] uppercase ${textSub}`}>
+        <span className={`font-display mt-0.5 text-[10px] font-bold tracking-[0.26em] uppercase ${textSub}`}>
           E<span className={accent}>X</span>CHANGE
         </span>
       </span>
