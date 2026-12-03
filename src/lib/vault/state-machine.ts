@@ -22,9 +22,12 @@ export interface VaultCustodyEvent {
   timestamp: string;
 }
 
+export type VaultInventoryStream = 'exchange_inventory' | 'giving_inventory';
+
 export interface VaultSubmission {
   id: string;
   submissionRef: string;
+  inventoryStream?: VaultInventoryStream;
   inventoryId?: string;
   qrCodeRef?: string;
   ownerId: string;

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
 import { ListingCard } from '@/components/ListingCard';
+import { ListingDetailActions } from '@/components/ListingDetailActions';
 import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
@@ -199,16 +200,14 @@ export default async function ListingDetailPage({
               )}
             </div>
 
-            <Link
-              href={`/exchange?target=${listing.id}`}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-teal-700"
-            >
-              <ArrowLeftRight className="h-4 w-4" /> Make an Exchange Offer
-            </Link>
+            <ListingDetailActions
+              listingId={listing.id}
+              intention={listing.listingIntention || 'EXCHANGE'}
+            />
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-              Both parties independently confirm completion to earn EXs.
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+              Meet safely, inspect items in person, and both confirm completion to earn ExP.
             </p>
           </div>
         </div>

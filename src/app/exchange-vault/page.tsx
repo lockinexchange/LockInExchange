@@ -15,6 +15,7 @@ import { VaultSubmission } from '@/lib/vault/state-machine';
 export default function ExchangeVaultPage() {
   const [publicItems, setPublicItems] = useState<VaultSubmission[]>([]);
   const [title, setTitle] = useState('');
+  const [inventoryStream, setInventoryStream] = useState<'exchange_inventory' | 'giving_inventory'>('exchange_inventory');
   const [description, setDescription] = useState('');
   const [categorySlug, setCategorySlug] = useState('electronics-technology');
   const [condition, setCondition] = useState('Very Good');
@@ -46,6 +47,7 @@ export default function ExchangeVaultPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title,
+          inventoryStream,
           description,
           categorySlug,
           condition,
@@ -141,6 +143,34 @@ export default function ExchangeVaultPage() {
               <span>{notice}</span>
             </div>
           )}
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700">Vault Inventory Stream</label>
+            <div className="mt-1 grid grid-cols-2 gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setInventoryStream('exchange_inventory')}
+                className={`rounded-xl border py-2 ${
+                  inventoryStream === 'exchange_inventory'
+                    ? 'border-[#0B1120] bg-[#0B1120] text-white'
+                    : 'border-slate-200 bg-white text-slate-700'
+                }`}
+              >
+                Exchange Inventory
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventoryStream('giving_inventory')}
+                className={`rounded-xl border py-2 ${
+                  inventoryStream === 'giving_inventory'
+                    ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                    : 'border-slate-200 bg-white text-slate-700'
+                }`}
+              >
+                Giving Inventory (Free)
+              </button>
+            </div>
+          </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700">Item Title *</label>

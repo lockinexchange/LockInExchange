@@ -130,6 +130,8 @@ export async function POST(req: NextRequest) {
     const submission: VaultSubmission = {
       id: `vlt-${Date.now()}`,
       submissionRef: generateVaultSubmissionRef(),
+      inventoryStream:
+        body.inventoryStream === 'giving_inventory' ? 'giving_inventory' : 'exchange_inventory',
       ownerId: String(body.ownerId || 'usr-aarav'),
       ownerName: String(body.ownerName || 'Aarav Shrestha'),
       title,

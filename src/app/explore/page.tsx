@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import {
+  Bookmark,
+  LayoutGrid,
+  List as ListIcon,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { Listing } from '@/lib/types';
 import { ListingCard } from '@/components/ListingCard';
@@ -11,14 +17,30 @@ export default function ExplorePage() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [division, setDivision] = useState('');
+  const [intention, setIntention] = useState<'' | 'EXCHANGE' | 'GIVE_AWAY'>('');
+  const [condition, setCondition] = useState('');
   const [city, setCity] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'popular'>('newest');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('babbal_saved_listings');
+      if (raw) setSavedIds(JSON.parse(raw));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (category) params.set('category', category);
     if (division) params.set('division', division);
+    if (intention) params.set('intention', intention);
     if (city) params.set('city', city);
 
     setLoading(true);
@@ -28,33 +50,74 @@ export default function ExplorePage() {
         setListings(data.listings || []);
       })
       .finally(() => setLoading(false));
-  }, [q, category, division, city]);
+  }, [q, category, division, intention, city]);
+
+  const visibleListings = listings
+    .filter((l) => {
+      if (condition && (l.condition || '').toLowerCase() !== condition.toLowerCase()) return false;
+      if (savedOnly && !savedIds.includes(l.id)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'popular') return b.viewCount - a.viewCount;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Explore Exchanges</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Discover products, skills, services, equipment, and property available for cashless exchange.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
+            BABBAL DISCOVERY
+          </span>
+          <h1 className="font-athletic mt-1 text-3xl font-extrabold uppercase text-[#0B1120] sm:text-5xl">
+            EXPLORE EXCHANGES & GIVE AWAYS.
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Search items, services, skills, and property. Zero asking prices—only mutual value and generosity.
+          </p>
+        </div>
+
+        {/* Intention Quick Tabs */}
+        <div className="inline-flex rounded-xl border border-[#E5E2DC] bg-white p-1 text-xs font-extrabold">
+          {[
+            { id: '', label: 'All' },
+            { id: 'EXCHANGE', label: 'Exchange' },
+            { id: 'GIVE_AWAY', label: 'Give Away (Free)' },
+          ].map((tab) => (
+            <button
+              key={tab.label}
+              type="button"
+              onClick={() => setIntention(tab.id as '' | 'EXCHANGE' | 'GIVE_AWAY')}
+              className={`rounded-lg px-3.5 py-2 transition ${
+                intention === tab.id
+                  ? 'bg-[#0B1120] text-white'
+                  : 'text-slate-600 hover:text-[#0B1120]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4">
-        <div className="relative sm:col-span-2">
+      {/* Filter Bar */}
+      <div className="grid gap-3 rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
+        <div className="relative lg:col-span-2">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search items, services, or what people want..."
-            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#0D9488] focus:outline-none"
           />
         </div>
 
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:border-[#0D9488] focus:outline-none"
         >
           <option value="">All 20 Categories</option>
           {INITIAL_CATEGORIES.map((c) => (
@@ -64,34 +127,84 @@ export default function ExplorePage() {
           ))}
         </select>
 
-        <div className="flex gap-2">
-          <select
-            value={division}
-            onChange={(e) => setDivision(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-          >
-            <option value="">All Divisions</option>
-            <option value="community">Community Exchange</option>
-            <option value="business">Business Exchange</option>
-          </select>
-          <input
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="City"
-            className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-          />
-        </div>
+        <select
+          value={condition}
+          onChange={(e) => setCondition(e.target.value)}
+          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:border-[#0D9488] focus:outline-none"
+        >
+          <option value="">Any Condition</option>
+          <option value="Like New">Like New</option>
+          <option value="Very Good">Very Good</option>
+          <option value="Good">Good</option>
+        </select>
+
+        <select
+          value={division}
+          onChange={(e) => setDivision(e.target.value)}
+          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:border-[#0D9488] focus:outline-none"
+        >
+          <option value="">All Divisions</option>
+          <option value="community">Community Exchange</option>
+          <option value="business">Business Exchange</option>
+        </select>
+
+        <input
+          type="text"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          placeholder="City (e.g. Kathmandu)"
+          className="rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#0D9488] focus:outline-none"
+        />
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Showing {listings.length} active exchange listings
+      {/* Controls Row: Count, Saved toggle, Sort, Grid/List */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5 font-semibold">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#0D9488]" />
+          Showing {visibleListings.length} active listing(s)
         </span>
-        <span className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-700">
-          Zero-Cash Policy Active
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSavedOnly((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 font-bold transition ${
+              savedOnly
+                ? 'border-[#FF5733] bg-[#FF5733]/10 text-[#FF5733]'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" /> Saved ({savedIds.length})
+          </button>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'newest' | 'popular')}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700"
+          >
+            <option value="newest">Sort: Newest First</option>
+            <option value="popular">Sort: Most Viewed</option>
+          </select>
+
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              className={`rounded-lg p-1.5 ${viewMode === 'grid' ? 'bg-[#0B1120] text-white' : 'text-slate-500'}`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-label="List view"
+              className={`rounded-lg p-1.5 ${viewMode === 'list' ? 'bg-[#0B1120] text-white' : 'text-slate-500'}`}
+            >
+              <ListIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {loading ? (
@@ -100,14 +213,22 @@ export default function ExplorePage() {
             <div key={i} className="h-80 animate-pulse rounded-2xl bg-slate-200" />
           ))}
         </div>
-      ) : listings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <p className="text-sm font-semibold text-slate-700">No matching exchange listings found.</p>
-          <p className="mt-1 text-xs text-slate-500">Try clearing filters or list what you have to attract matches.</p>
+      ) : visibleListings.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-2">
+          <p className="text-sm font-bold text-slate-800">No matching listings found.</p>
+          <p className="text-xs text-slate-500">
+            Try clearing your filters or list what you have so reciprocal matches can find you.
+          </p>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((l) => (
+        <div
+          className={
+            viewMode === 'grid'
+              ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
+              : 'mx-auto max-w-4xl space-y-4'
+          }
+        >
+          {visibleListings.map((l) => (
             <ListingCard key={l.id} listing={l} />
           ))}
         </div>
