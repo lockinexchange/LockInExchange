@@ -38,7 +38,7 @@ export function Navbar() {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
           {/* LEFT: Clean Brand Logo (No slogan beside logo) */}
-          <Link href="/" className="shrink-0" aria-label="LOCK IN EXCHANGE Home">
+          <Link href="/" className="shrink-0" aria-label="Babbal Exchange Home">
             <span className="hidden sm:inline-flex">
               <BrandLogo variant="horizontal" theme="light" />
             </span>

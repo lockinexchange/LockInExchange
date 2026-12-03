@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeftRight, ArrowRight, Search } from 'lucide-react';
 import { Listing } from '@/lib/types';
+import { BRAND } from '@/lib/brand/config';
 
 const HAVE_OPTIONS = [
   { label: 'A bicycle', query: 'bicycle' },
@@ -119,7 +120,7 @@ export function ExchangeInspirationWidget({ listings }: { listings: Listing[] })
           </p>
           <p className="text-xs text-slate-600">
             {matchingListings.length > 0
-              ? `${matchingListings.length} active listing(s) on LOCK IN EXCHANGE align with this swap direction.`
+              ? `${matchingListings.length} active listing(s) on ${BRAND.name} align with this swap direction.`
               : 'Be the first to list this exchange opportunity and attract compatible offers.'}
           </p>
         </div>

@@ -35,7 +35,7 @@ export const AI_AGENTS: AiAgentSpec[] = [
   {
     id: 'copywriting',
     name: 'Copywriting Agent',
-    purpose: 'Draft captions, Reels/Shorts scripts, hooks, and hashtags (#LockInExchange).',
+    purpose: 'Draft captions, Reels/Shorts scripts, hooks, and hashtags (#BabbalExchange).',
     permissionTier: 'approval_required',
     enabled: true,
     schedule: 'On Demand',

@@ -1,26 +1,33 @@
 /**
- * Central Brand Configuration System
+ * Central Brand Configuration System — Babbal Exchange
  *
- * The final brand name is currently under review. All user-facing brand strings,
- * wordmarks, points naming (ExP), taglines, and domain references are centralized
- * here so migrating to the approved final brand name requires editing one file.
+ * Official Brand: Babbal Exchange
+ * Official Domain: https://www.babbalexchange.com (canonical)
+ * Legacy Redirect Domain: lockinexchange.com (HTTP 301 permanent redirect)
  */
 export const BRAND = {
-  /** Active display name built around EXCHANGE (easily swappable when final name is approved) */
-  name: 'EXCHANGE',
+  /** Official public-facing brand name */
+  name: 'Babbal Exchange',
   /** Compact wordmark used on small screens */
-  shortName: 'EXCHANGE',
+  shortName: 'Babbal',
   /** Standalone symbol letter */
-  symbolLetter: 'X',
+  symbolLetter: 'B',
   /** Core philosophy tagline */
   tagline: 'Have Something. Need Something. Exchange Something.',
-  /** Short supporting description */
+  /** Supporting Babbal brand line */
+  subTagline:
+    "Discover what others have, find what you need, and give useful things a new home. That's the Babbal way.",
+  /** Closing brand signature */
+  signature: 'Make every exchange Babbal.',
+  /** Short SEO description */
   description:
-    'Discover a smarter way to find what you need. Offer something you have, connect with people who want it, and make an exchange happen.',
-  /** Temporary operational domain (do not change DNS/callbacks without approval) */
-  domain: 'lockinexchange.com',
-  url: 'https://www.lockinexchange.com',
-  supportEmail: 'noreply@lockinexchange.com',
+    "Discover what others have, find what you need, and give useful things a new home. Exchange products, services, skills, and assets—the Babbal way.",
+  /** Official canonical domain & URL */
+  domain: 'babbalexchange.com',
+  url: 'https://www.babbalexchange.com',
+  legacyDomain: 'lockinexchange.com',
+  supportEmail: 'hello@babbalexchange.com',
+  socialHandle: '@babbalexchange',
   /** Official points terminology */
   points: {
     shortName: 'ExP',
@@ -33,9 +40,11 @@ export const BRAND = {
     events: 'EX Changeable',
     school: 'EX Changeable School',
     vault: 'The Exchange Vault',
+    csr: 'CSR & Community Impact',
   },
-  /** Default hashtags */
+  /** Official hashtags */
   hashtags: [
+    '#BabbalExchange',
     '#EXChangeable',
     '#EXChangeableSchool',
     '#ExchangeNotBuy',

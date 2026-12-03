@@ -66,7 +66,7 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     {
       platform: 'instagram',
       displayName: 'Instagram Business',
-      accountHandle: '@lockinexchange',
+      accountHandle: '@babbalexchange',
       connectionStatus: hasMeta ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['META_APP_ID', 'META_APP_SECRET'],
       capabilities: ['Single Image', 'Carousel', 'Reels (via Meta Graph API)'],
@@ -75,7 +75,7 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     {
       platform: 'facebook',
       displayName: 'Facebook Page',
-      accountHandle: 'LOCK IN EXCHANGE',
+      accountHandle: 'Babbal Exchange',
       connectionStatus: hasMeta ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['META_APP_ID', 'META_APP_SECRET'],
       capabilities: ['Page Posts', 'Photos', 'Videos', 'Event Shares'],
@@ -84,7 +84,7 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     {
       platform: 'tiktok',
       displayName: 'TikTok Official',
-      accountHandle: '@lockinexchange',
+      accountHandle: '@babbalexchange',
       connectionStatus: hasTiktok ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
       capabilities: ['Video Draft Upload (Content Posting API — requires TikTok app audit)'],
@@ -93,7 +93,7 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     {
       platform: 'youtube',
       displayName: 'YouTube Channel',
-      accountHandle: 'LOCK IN EXCHANGE',
+      accountHandle: 'Babbal Exchange',
       connectionStatus: hasYoutube ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET'],
       capabilities: ['Shorts', 'Long-form Video (YouTube Data API v3)'],
@@ -102,7 +102,7 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     {
       platform: 'linkedin',
       displayName: 'LinkedIn Company Page',
-      accountHandle: 'LOCK IN EXCHANGE',
+      accountHandle: 'Babbal Exchange',
       connectionStatus: hasLinkedin ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
       capabilities: ['B2B Updates', 'Business Exchange Highlights'],

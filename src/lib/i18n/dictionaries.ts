@@ -22,8 +22,8 @@ export const DICTIONARIES: Record<
   }
 > = {
   en: {
-    brand: 'LOCK IN EXCHANGE',
-    tagline: 'Have Something. Need Something. Lock In an Exchange.',
+    brand: 'Babbal Exchange',
+    tagline: 'Have Something. Need Something. Exchange Something.',
     ctaList: 'List Something to Exchange',
     ctaExplore: 'Explore Exchanges',
     nav: {
@@ -40,8 +40,8 @@ export const DICTIONARIES: Record<
     openToOtherOffers: 'Open to Other Offers',
   },
   ne: {
-    brand: 'LOCK IN EXCHANGE',
-    tagline: 'तपाईंसँग केही छ। तपाईंलाई केही चाहिएको छ। एक्सचेन्ज लक इन गर्नुहोस्।',
+    brand: 'बब्बल एक्सचेन्ज',
+    tagline: 'तपाईंसँग केही छ। तपाईंलाई केही चाहिएको छ। साटासाट गर्नुहोस्।',
     ctaList: 'साटासाटको लागि सूचीबद्ध गर्नुहोस्',
     ctaExplore: 'एक्सचेन्ज खोज्नुहोस्',
     nav: {

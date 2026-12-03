@@ -57,8 +57,7 @@ export default function HomePage() {
             <span className="text-amber-300">Exchange Something.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-lg">
-            Find people who have what you need. Offer what you have. Or give something away to
-            someone who can use it.
+            {BRAND.subTagline}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
@@ -400,8 +399,7 @@ export default function HomePage() {
             You already have something someone needs. What are you waiting for?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-teal-100">
-            Start with one item, one skill, or one service. Your next opportunity might already be
-            waiting on LOCK IN EXCHANGE.
+            Start with one item, one skill, or one service. {BRAND.signature}
           </p>
           <div className="mt-6">
             <Link

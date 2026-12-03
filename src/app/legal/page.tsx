@@ -1,16 +1,19 @@
+import { BRAND } from '@/lib/brand/config';
+
 export default function LegalPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 space-y-8 text-sm text-slate-700">
-      <h1 className="text-3xl font-extrabold text-slate-900">
-        LOCK IN EXCHANGE — Legal, Privacy & Exchange Guidelines
+      <h1 className="font-display text-3xl font-extrabold text-slate-900">
+        {BRAND.name} — Legal, Privacy & Exchange Guidelines
       </h1>
 
       <section id="terms" className="space-y-2">
         <h2 className="text-lg font-bold text-slate-900">1. Terms of Service & Non-Custodial Role</h2>
         <p>
-          LOCK IN EXCHANGE is a cashless barter-first discovery and communication platform. We do not
-          buy, sell, own, inspect, or take possession of any listed items or services. Participants
-          are solely responsible for inspecting and accepting exchanged items and services.
+          {BRAND.name} ({BRAND.domain}) is a cashless exchange and Give Away discovery platform. We
+          do not buy, sell, own, inspect, or take possession of any listed items or services (except
+          under separate Exchange Vault physical intake agreements). Participants are solely
+          responsible for inspecting and accepting exchanged or given-away items and services.
         </p>
       </section>
 
@@ -35,9 +38,9 @@ export default function LegalPage() {
       <section id="property" className="space-y-2">
         <h2 className="text-lg font-bold text-slate-900">4. Property & High-Value Asset Notice</h2>
         <p>
-          LOCK IN EXCHANGE does not perform legal title transfer. Uploading ownership documents does
-          not constitute legal verification. Users must engage qualified legal professionals and
-          follow applicable land-registration laws.
+          {BRAND.name} does not perform legal title transfer. Uploading ownership documents does not
+          constitute legal verification. Users must engage qualified legal professionals and follow
+          applicable land-registration laws.
         </p>
       </section>
     </div>

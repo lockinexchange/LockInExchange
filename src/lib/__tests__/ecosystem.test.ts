@@ -11,8 +11,9 @@ import { canTransitionVaultStatus, isPhysicallyInVault } from '@/lib/vault/state
 import { computeExchangeMatches } from '@/lib/matching/engine';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
-  it('centralizes brand identity around EXCHANGE and ExP without hardcoded Lock In', () => {
-    expect(BRAND.name).toBe('EXCHANGE');
+  it('centralizes brand identity around Babbal Exchange, babbalexchange.com, and ExP', () => {
+    expect(BRAND.name).toBe('Babbal Exchange');
+    expect(BRAND.domain).toBe('babbalexchange.com');
     expect(BRAND.name.toLowerCase()).not.toContain('lock in');
     expect(BRAND.points.shortName).toBe('ExP');
     expect(BRAND.points.fullName).toBe('Exchange Points');

@@ -1,22 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <rect width="64" height="64" rx="16" fill="#0F172A"/>
-  <!-- Concept A: Abstract Interlocking Palm Arcs (Two hands reaching & locking in mutual exchange) -->
-  <!-- Left hand / palm arc reaching right and curving into center clasp -->
+  <!-- Concept 1: Babbal Exchange — Interlocking Hands Spark -->
+  <!-- Two minimalist human palm arcs interlocking around a central 4-point brilliance spark -->
   <path
     d="M14 36C14 25.5 22 18 32 18C37.5 18 41.5 21 43.5 25.2C40.2 26.8 36.2 26.5 33.4 24.4C29.4 21.4 23.2 23.6 22.4 29.1C21.8 33.2 24.6 36.6 28.5 37.3"
     stroke="#14B8A6"
-    stroke-width="5.2"
+    stroke-width="5"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Right hand / palm arc reaching left and interlocking into center clasp -->
   <path
     d="M50 28C50 38.5 42 46 32 46C26.5 46 22.5 43 20.5 38.8C23.8 37.2 27.8 37.5 30.6 39.6C34.6 42.6 40.8 40.4 41.6 34.9C42.2 30.8 39.4 27.4 35.5 26.7"
     stroke="#F59E0B"
-    stroke-width="5.2"
+    stroke-width="5"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Subtle central negative-space lock nexus -->
-  <circle cx="32" cy="32" r="3.4" fill="#FFFFFF"/>
+  <!-- Central 4-point Babbal brilliance spark inspired by Newari geometric balance -->
+  <path
+    d="M32 26.2L33.7 30.3L37.8 32L33.7 33.7L32 37.8L30.3 33.7L26.2 32L30.3 30.3L32 26.2Z"
+    fill="#FFFFFF"
+  />
 </svg>

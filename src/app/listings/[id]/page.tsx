@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
 import { ListingCard } from '@/components/ListingCard';
+import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,9 +29,9 @@ export async function generateMetadata({
   return {
     title: `${listing.title} — Exchange in ${listing.city}`,
     description: `${listing.description.slice(0, 140)} Looking to exchange for: ${wants || 'open offers'}.`,
-    alternates: { canonical: `https://lockinexchange.com/listings/${listing.id}` },
+    alternates: { canonical: `${BRAND.url}/listings/${listing.id}` },
     openGraph: {
-      title: `${listing.title} | LOCK IN EXCHANGE`,
+      title: `${listing.title} | ${BRAND.name}`,
       description: `Available for cashless exchange in ${listing.city}.`,
       images: listing.mediaUrls[0] ? [{ url: listing.mediaUrls[0] }] : undefined,
     },
@@ -58,19 +59,19 @@ export default async function ListingDetailPage({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://lockinexchange.com' },
-      { '@type': 'ListItem', position: 2, name: 'Explore', item: 'https://lockinexchange.com/explore' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: BRAND.url },
+      { '@type': 'ListItem', position: 2, name: 'Explore', item: `${BRAND.url}/explore` },
       {
         '@type': 'ListItem',
         position: 3,
         name: listing.categoryName,
-        item: `https://lockinexchange.com/explore/${listing.categorySlug}`,
+        item: `${BRAND.url}/explore/${listing.categorySlug}`,
       },
       {
         '@type': 'ListItem',
         position: 4,
         name: listing.title,
-        item: `https://lockinexchange.com/listings/${listing.id}`,
+        item: `${BRAND.url}/listings/${listing.id}`,
       },
     ],
   };
@@ -132,7 +133,7 @@ export default async function ListingDetailPage({
               <div className="space-y-1">
                 <p className="font-extrabold">Property Exchange Due-Diligence Notice</p>
                 <p>
-                  LOCK IN EXCHANGE does not verify legal title or execute property transfers. Both
+                  {BRAND.name} does not verify legal title or execute property transfers. Both
                   parties must conduct independent land-registry verification and engage qualified
                   legal professionals.
                 </p>

@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     platforms: body.platforms,
     contentType: body.contentType || 'image',
     caption: body.caption,
-    hashtags: body.hashtags || ['#LockInExchange'],
+    hashtags: body.hashtags || ['#BabbalExchange'],
     status: 'pending_approval',
     ugcConsentVerified: Boolean(body.ugcConsentVerified),
     scheduledFor: body.scheduledFor,

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeftRight, CheckCircle2, Gift, Lock, Plus, Shield, Trash2 } from 'lucide-react';
 import { INITIAL_CATEGORIES, SUPPORTED_COUNTRIES } from '@/lib/data/categories';
+import { BRAND } from '@/lib/brand/config';
 import { GiveawayAllocationMethod, ListingIntention, ListingType, PreferredExchangeOption } from '@/lib/types';
 
 export default function CreateListingPage() {
@@ -362,7 +363,7 @@ export default function CreateListingPage() {
               Property & High-Value Asset Due-Diligence Notice
             </p>
             <p className="text-xs text-amber-800">
-              LOCK IN EXCHANGE does not perform legal title transfer or guarantee ownership. Both
+              {BRAND.name} does not perform legal title transfer or guarantee ownership. Both
               parties must use qualified legal professionals and official land-registration
               procedures.
             </p>

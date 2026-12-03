@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         sharerName: senderName,
         recipientId: String(body.recipientId || 'usr-other'),
         phone: parsed.data.sharePhone ? String(body.phone || '+977-9800000000') : undefined,
-        email: parsed.data.shareEmail ? String(body.email || 'member@lockinexchange.com') : undefined,
+        email: parsed.data.shareEmail ? String(body.email || 'member@babbalexchange.com') : undefined,
         otherInfo: parsed.data.otherInfo,
       });
 

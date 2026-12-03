@@ -1,18 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { BRAND } from '@/lib/brand/config';
 
 export const metadata: Metadata = {
-  title: 'How LOCK IN EXCHANGE Works & Frequently Asked Questions',
-  description:
-    'Learn how cashless barter works on LOCK IN EXCHANGE: list what you have, select up to 3 preferred exchange options, negotiate privately, and earn EXs.',
-  alternates: { canonical: 'https://lockinexchange.com/how-it-works' },
+  title: `How ${BRAND.name} Works & Frequently Asked Questions`,
+  description: `Learn how cashless exchange and Give Away work on ${BRAND.name}: list what you have, discover reciprocal matches, negotiate privately, and earn ExP.`,
+  alternates: { canonical: `${BRAND.url}/how-it-works` },
 };
 
 const FAQS = [
   {
-    q: 'What is LOCK IN EXCHANGE?',
-    a: 'LOCK IN EXCHANGE is a global, cashless barter-first exchange ecosystem where individuals, students, professionals, and businesses exchange products, services, skills, equipment, and legally exchangeable property without using money.',
+    q: `What is ${BRAND.name}?`,
+    a: `${BRAND.name} is a global, cashless exchange and Give Away ecosystem where individuals, students, professionals, and businesses exchange products, services, skills, equipment, and legally exchangeable property—or give away useful items freely—without using money.`,
   },
   {
     q: 'How does a cashless barter marketplace work?',
@@ -20,7 +20,7 @@ const FAQS = [
   },
   {
     q: 'Can I exchange services or skills instead of paying with money?',
-    a: 'Yes. LOCK IN EXCHANGE supports products for products, products for services, services for services, and services for products. For example, a designer can exchange web design hours for photography gear or home furniture.',
+    a: `Yes. ${BRAND.name} supports products for products, products for services, services for services, and services for products. For example, a designer can exchange web design hours for photography gear or home furniture.`,
   },
   {
     q: 'Can I list something to exchange without creating an account?',
@@ -70,7 +70,7 @@ export default function HowItWorksPage() {
           Guide & Answer Hub
         </span>
         <h1 className="font-display text-3xl font-extrabold text-slate-900 sm:text-4xl">
-          How LOCK IN EXCHANGE Works
+          How {BRAND.name} Works
         </h1>
         <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
           An exchange-first economy built around one simple shift: asking{' '}

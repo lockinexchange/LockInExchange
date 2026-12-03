@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { store } from '@/lib/data/store';
 import { ListingCard } from '@/components/ListingCard';
+import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,8 +20,8 @@ export async function generateMetadata({
 
   return {
     title: `${cat.nameEn} Exchange — Barter & Swap Without Cash`,
-    description: `Explore ${cat.nameEn.toLowerCase()} available for direct cashless exchange on LOCK IN EXCHANGE. Subcategories include ${cat.subcategories.join(', ')}.`,
-    alternates: { canonical: `https://lockinexchange.com/explore/${cat.slug}` },
+    description: `Explore ${cat.nameEn.toLowerCase()} available for direct cashless exchange on ${BRAND.name}. Subcategories include ${cat.subcategories.join(', ')}.`,
+    alternates: { canonical: `${BRAND.url}/explore/${cat.slug}` },
   };
 }
 
