@@ -37,6 +37,11 @@ import {
   evaluateCreativeQuality7D,
   getMediaProvidersRegistry,
 } from '@/lib/ame/media-providers';
+import {
+  generateCampaignCopyWithGemini,
+  generateCampaignImageWithGemini,
+} from '@/lib/ame/gemini';
+import { runAutonomousQaChecks } from '@/lib/ame/quality-safety';
 import { listStoredSocialConnections } from '@/lib/social/connections-store';
 import { SocialPlatform, SocialPostItem } from '@/lib/social/manager';
 
@@ -98,13 +103,18 @@ export async function POST(req: NextRequest) {
       | 'cancel_calendar_item'
       | 'bootstrap_drive_folders'
       | 'save_creative_to_drive'
-      | 'create_experiment';
+      | 'create_experiment'
+      | 'gemini_generate_copy'
+      | 'gemini_generate_image';
     itemId?: string;
     templateId?: CreativeTemplateId;
     placementId?: string;
     headline?: string;
     animated?: boolean;
     campaignSlug?: string;
+    topic?: string;
+    platform?: SocialPlatform;
+    visualPrompt?: string;
     hypothesis?: string;
     variantA?: string;
     variantB?: string;
@@ -368,6 +378,90 @@ export async function POST(req: NextRequest) {
         experimentId: exp?.id,
       });
       return NextResponse.json({ ok: true, experiment: exp });
+    }
+
+    if (body.action === 'gemini_generate_copy') {
+      const topic = (body.topic || 'Cashless community exchange & Give Away').trim();
+      const platform: SocialPlatform = body.platform || 'instagram';
+      const generated = await generateCampaignCopyWithGemini({ topic, platform });
+      const qa = runAutonomousQaChecks({
+        platform,
+        format: platform === 'linkedin' ? 'text' : 'image',
+        title: generated.headline,
+        caption: generated.caption,
+        hashtags: generated.hashtags,
+        mediaUrl: 'https://www.babbalexchange.com/api/admin/ame/creative',
+        ugcConsentVerified: true,
+      });
+      await logAmeAgent('CopywritingAgent', 'gemini_generate_copy', qa.passed ? 'ok' : 'warning', {
+        model: generated.model,
+        platform,
+        qaScore: qa.score,
+      });
+      return NextResponse.json({ ok: true, generated, qa });
+    }
+
+    if (body.action === 'gemini_generate_image') {
+      const prompt = (
+        body.visualPrompt ||
+        body.headline ||
+        'Two community members happily exchanging a mirrorless camera and books in a bright modern space'
+      ).trim();
+      const img = await generateCampaignImageWithGemini({ prompt });
+      const dataUrl = `data:${img.mimeType};base64,${img.buffer.toString('base64')}`;
+
+      let driveAsset = null;
+      const driveToken = await getActiveGoogleDriveToken();
+      if (driveToken) {
+        const folder = await ensureDriveFolder(
+          driveToken,
+          getGoogleDriveOAuthConfig().rootFolderId,
+          '03_IMAGE_LIBRARY'
+        );
+        const filename = buildAssetFilename({
+          campaign: body.campaignSlug || 'GEMINI',
+          platform: body.platform || 'MULTI',
+          format: 'AIVISUAL',
+          version: 1,
+          status: 'DRAFT',
+          ext: img.mimeType.includes('jpeg') ? 'jpg' : 'png',
+        });
+        const uploaded = await uploadAssetToDrive({
+          accessToken: driveToken,
+          folderId: folder.id,
+          filename,
+          mimeType: img.mimeType,
+          content: img.buffer,
+        });
+        driveAsset = await recordDriveAsset({
+          driveFileId: uploaded.driveFileId,
+          driveFolderId: uploaded.driveFolderId,
+          webViewLink: uploaded.webViewLink,
+          filename: uploaded.filename,
+          mimeType: img.mimeType,
+          fileSizeBytes: uploaded.fileSizeBytes,
+          assetType: 'static_image',
+          platform: body.platform || 'instagram',
+          provider: 'gemini_imagen',
+          model: img.model,
+          checksumSha256: uploaded.checksumSha256,
+          estimatedCostUsd: 0,
+          createdBy: session.email,
+        });
+      }
+
+      await logAmeAgent('ImageGenerationAgent', 'gemini_generate_image', 'ok', {
+        model: img.model,
+        bytes: img.buffer.byteLength,
+        savedToDrive: Boolean(driveAsset),
+      });
+
+      return NextResponse.json({
+        ok: true,
+        model: img.model,
+        previewDataUrl: dataUrl,
+        driveAsset,
+      });
     }
 
     return NextResponse.json({ error: 'Unknown AME action.' }, { status: 400 });

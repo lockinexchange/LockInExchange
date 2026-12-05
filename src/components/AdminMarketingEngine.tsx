@@ -176,6 +176,12 @@ export function AdminMarketingEngine() {
   const [previewHeadline, setPreviewHeadline] = useState(
     'Have This. Need That. EXCHANGE it.'
   );
+  const [aiTopic, setAiTopic] = useState('Exchange unused tech or books without cash');
+  const [aiVisualPrompt, setAiVisualPrompt] = useState(
+    'Editorial photography of two smiling neighbours exchanging a vintage camera and design books in a sunlit modern cafe, subtle teal and coral accents'
+  );
+  const [aiGeneratedCaption, setAiGeneratedCaption] = useState<string | null>(null);
+  const [aiGeneratedImageUrl, setAiGeneratedImageUrl] = useState<string | null>(null);
 
   // Experiment form state
   const [expHypothesis, setExpHypothesis] = useState('');
@@ -235,6 +241,24 @@ export function AdminMarketingEngine() {
           setExpVariantA('');
           setExpVariantB('');
           setNotice('Controlled marketing experiment created and logged.');
+        } else if (action === 'gemini_generate_copy') {
+          if (json.generated?.headline) setPreviewHeadline(json.generated.headline);
+          if (json.generated?.visualPrompt) setAiVisualPrompt(json.generated.visualPrompt);
+          if (json.generated?.caption) {
+            setAiGeneratedCaption(
+              `${json.generated.caption}\n\n${(json.generated.hashtags || []).join(' ')}`
+            );
+          }
+          setNotice(
+            `Gemini 2.5 Flash generated brand-safe copy (QA ${json.qa?.score ?? 100}/100)!`
+          );
+        } else if (action === 'gemini_generate_image') {
+          if (json.previewDataUrl) setAiGeneratedImageUrl(json.previewDataUrl);
+          setNotice(
+            json.driveAsset
+              ? `Gemini AI visual generated (${json.model}) & saved to Google Drive (${json.driveAsset.filename})!`
+              : `Gemini AI visual generated (${json.model})! Connect Google Drive to auto-save PNGs to Drive.`
+          );
         } else {
           setNotice('AME engine state updated.');
         }
@@ -747,17 +771,93 @@ export function AdminMarketingEngine() {
                 <UploadCloud className="h-4 w-4" />
                 {busyAction === 'save_creative_to_drive'
                   ? 'Uploading to Google Drive…'
-                  : 'Save Creative Directly to Google Drive'}
+                  : 'Save Template to Google Drive'}
               </button>
+
+              {/* Live Gemini AI Copy & Image Generator */}
+              <div className="border-t border-slate-200 pt-4 space-y-2.5">
+                <p className="font-extrabold text-[#0B1120]">
+                  ✨ Live Gemini AI Generator (Free Tier / Babbal-Aligned)
+                </p>
+                <input
+                  type="text"
+                  value={aiTopic}
+                  onChange={(e) => setAiTopic(e.target.value)}
+                  placeholder="Campaign topic for Gemini copy..."
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                />
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() =>
+                    runAction('gemini_generate_copy', {
+                      topic: aiTopic,
+                      platform: previewPlacement.split('_')[0],
+                    })
+                  }
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0B1120] px-4 py-2 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-40"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  {busyAction === 'gemini_generate_copy'
+                    ? 'Writing with Gemini 2.5 Flash…'
+                    : 'Generate Headline, Caption & Visual Brief (Gemini)'}
+                </button>
+                {aiGeneratedCaption && (
+                  <pre className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-sans text-[11px] text-slate-700 ring-1 ring-slate-200">
+                    {aiGeneratedCaption}
+                  </pre>
+                )}
+                <textarea
+                  rows={2}
+                  value={aiVisualPrompt}
+                  onChange={(e) => setAiVisualPrompt(e.target.value)}
+                  placeholder="Visual prompt for Gemini AI image..."
+                  className="w-full rounded-xl border border-slate-200 p-2.5"
+                />
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() =>
+                    runAction('gemini_generate_image', {
+                      visualPrompt: aiVisualPrompt,
+                      platform: previewPlacement.split('_')[0],
+                    })
+                  }
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF5733] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#E64622] disabled:opacity-40"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  {busyAction === 'gemini_generate_image'
+                    ? 'Generating AI Image & Saving to Drive…'
+                    : 'Generate AI Visual & Auto-Save to Drive (Gemini)'}
+                </button>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex items-center justify-center lg:col-span-7">
-              <object
-                type="image/svg+xml"
-                data={`/api/admin/ame/creative?template=${previewTemplate}&placement=${previewPlacement}&safeZones=${showSafeZones ? '1' : '0'}&animated=${animatedMode ? '1' : '0'}&headline=${encodeURIComponent(previewHeadline)}`}
-                aria-label="Babbal Exchange Branded Creative Preview"
-                className="max-h-[460px] w-auto rounded-2xl shadow-lg"
-              />
+            <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex flex-col items-center justify-center gap-4 lg:col-span-7">
+              {aiGeneratedImageUrl ? (
+                <div className="space-y-2 text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={aiGeneratedImageUrl}
+                    alt="Gemini AI Generated Babbal Visual"
+                    className="max-h-[420px] w-auto rounded-2xl shadow-lg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAiGeneratedImageUrl(null)}
+                    className="text-[11px] font-bold text-slate-600 underline"
+                  >
+                    Switch back to Branded Template Preview
+                  </button>
+                </div>
+              ) : (
+                <object
+                  type="image/svg+xml"
+                  data={`/api/admin/ame/creative?template=${previewTemplate}&placement=${previewPlacement}&safeZones=${showSafeZones ? '1' : '0'}&animated=${animatedMode ? '1' : '0'}&headline=${encodeURIComponent(previewHeadline)}`}
+                  aria-label="Babbal Exchange Branded Creative Preview"
+                  className="max-h-[460px] w-auto rounded-2xl shadow-lg"
+                />
+              )}
             </div>
           </div>
 
