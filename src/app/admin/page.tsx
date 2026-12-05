@@ -35,8 +35,9 @@ import { VaultStatus, VaultSubmission } from '@/lib/vault/state-machine';
 import { SchoolApplication, SchoolAppStatus } from '@/lib/schools/types';
 import { BRAND } from '@/lib/brand/config';
 import { AdminMarketingEngine } from '@/components/AdminMarketingEngine';
+import { AdminSchoolCrm } from '@/components/AdminSchoolCrm';
 
-type AdminTab = 'overview' | 'ame' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
+type AdminTab = 'overview' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
 
 interface AdminUser {
   id: string;
@@ -460,10 +461,11 @@ export default function AdminDashboardPage() {
         {[
           { id: 'overview', label: 'Overview & Performance' },
           { id: 'ame', label: 'Marketing Engine (AME)' },
+          { id: 'school_crm', label: 'School CRM & SEO' },
           { id: 'listings', label: `Listings & Regions (${overview?.metrics.totalListings ?? 0})` },
           { id: 'social', label: `Social Media & Scheduler (${posts.length})` },
           { id: 'vault', label: `Exchange Vault (${vaultItems.length})` },
-          { id: 'schools', label: `Schools (${schoolApps.length})` },
+          { id: 'schools', label: `Official Schools (${schoolApps.length})` },
           { id: 'security', label: 'AI, RBAC & Password' },
         ].map((t) => (
           <button
@@ -703,9 +705,19 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             ))}
+            {schoolApps.length === 0 && (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-600">
+                No official EX Changeable School applications have been submitted yet. Prospective
+                schools for outreach are managed separately in the <strong>School CRM & SEO</strong>{' '}
+                tab.
+              </div>
+            )}
           </div>
         </section>
       )}
+
+      {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
+      {tab === 'school_crm' && <AdminSchoolCrm />}
 
       {/* 3. SOCIAL MEDIA STUDIO & SCHEDULER */}
       {tab === 'social' && (
@@ -1198,9 +1210,19 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             ))}
+            {schoolApps.length === 0 && (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-600">
+                No official EX Changeable School applications have been submitted yet. Prospective
+                schools for outreach are managed separately in the <strong>School CRM & SEO</strong>{' '}
+                tab.
+              </div>
+            )}
           </div>
         </section>
       )}
+
+      {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
+      {tab === 'school_crm' && <AdminSchoolCrm />}
 
       {/* 5. SCHOOLS */}
       {tab === 'schools' && (
@@ -1248,9 +1270,19 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             ))}
+            {schoolApps.length === 0 && (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-600">
+                No official EX Changeable School applications have been submitted yet. Prospective
+                schools for outreach are managed separately in the <strong>School CRM & SEO</strong>{' '}
+                tab.
+              </div>
+            )}
           </div>
         </section>
       )}
+
+      {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
+      {tab === 'school_crm' && <AdminSchoolCrm />}
 
       {/* 6. AI AGENTS, RBAC & CHANGE PASSWORD */}
       {tab === 'security' && (

@@ -295,28 +295,43 @@ export default function ExchangeVaultPage() {
           </span>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {publicItems.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-2.5"
-            >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-800">
-                  {item.status === 'allocated_to_event' ? 'Allocated to Event' : 'Received in Vault'}
-                </span>
-                <span className="font-mono font-bold text-slate-500">{item.inventoryId}</span>
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900">{item.title}</h3>
-              <p className="text-xs text-slate-600">{item.description}</p>
-              {item.allocatedEventTitle && (
-                <p className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">
-                  <Sparkles className="h-3 w-3" /> {item.allocatedEventTitle}
-                </p>
-              )}
-            </article>
-          ))}
-        </div>
+        {publicItems.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+            <Archive className="mx-auto h-8 w-8 text-teal-700" />
+            <h3 className="font-display mt-3 text-base font-extrabold text-slate-900">
+              No Physically Received Vault Items Scheduled Yet
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-slate-600">
+              We never display placeholder or unverified items here. Items appear in the public
+              Exchange Vault showcase only after an owner submits a genuine request above, our team
+              completes physical inspection and QR tagging, and the item is allocated to an upcoming{' '}
+              <strong>EX Changeable</strong> event.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {publicItems.map((item) => (
+              <article
+                key={item.id}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-2.5"
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-800">
+                    {item.status === 'allocated_to_event' ? 'Allocated to Event' : 'Received in Vault'}
+                  </span>
+                  <span className="font-mono font-bold text-slate-500">{item.inventoryId}</span>
+                </div>
+                <h3 className="text-sm font-extrabold text-slate-900">{item.title}</h3>
+                <p className="text-xs text-slate-600">{item.description}</p>
+                {item.allocatedEventTitle && (
+                  <p className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+                    <Sparkles className="h-3 w-3" /> {item.allocatedEventTitle}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

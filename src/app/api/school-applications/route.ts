@@ -22,9 +22,10 @@ const SEED_SCHOOL_APPS: SchoolApplication[] = [
   },
 ];
 
+const IS_TEST_ENV = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
 const globalForSchools = globalThis as unknown as { __schoolApps?: SchoolApplication[] };
 const schoolAppsStore: SchoolApplication[] =
-  globalForSchools.__schoolApps ?? [...SEED_SCHOOL_APPS];
+  globalForSchools.__schoolApps ?? (IS_TEST_ENV ? [...SEED_SCHOOL_APPS] : []);
 if (process.env.NODE_ENV !== 'production') {
   globalForSchools.__schoolApps = schoolAppsStore;
 }

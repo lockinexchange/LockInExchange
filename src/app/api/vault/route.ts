@@ -71,8 +71,10 @@ const SEED_VAULT_ITEMS: VaultSubmission[] = [
   },
 ];
 
+const IS_TEST_ENV = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
 const globalForVault = globalThis as unknown as { __vaultItems?: VaultSubmission[] };
-const vaultStore: VaultSubmission[] = globalForVault.__vaultItems ?? [...SEED_VAULT_ITEMS];
+const vaultStore: VaultSubmission[] =
+  globalForVault.__vaultItems ?? (IS_TEST_ENV ? [...SEED_VAULT_ITEMS] : []);
 if (process.env.NODE_ENV !== 'production') {
   globalForVault.__vaultItems = vaultStore;
 }

@@ -22,6 +22,14 @@ import { generateRolling30DayPlan } from '@/lib/ame/strategist';
 import { renderBrandedCreativeSvg } from '@/lib/ame/creative-templates';
 import { buildAssetFilename } from '@/lib/ame/google-drive';
 import { evaluateCreativeQuality7D, getMediaProvidersRegistry } from '@/lib/ame/media-providers';
+import {
+  ALL_NEPAL_PROVINCES,
+  computeNepalCoverage,
+  SchoolProspectRecord,
+  schoolsToCsv,
+  TOTAL_NEPAL_DISTRICTS,
+} from '@/lib/schools/nepal-geography';
+import { renderPersonalizedSchoolEmail } from '@/lib/schools/email-templates';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -384,5 +392,73 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
 
     const providers = getMediaProvidersRegistry();
     expect(providers.find((p) => p.id === 'babbal_svg_studio')?.status).toBe('active');
+  });
+
+  it('tracks all 7 Provinces and 77 Districts of Nepal, renders EN/NE school emails, and exports CSV', () => {
+    expect(ALL_NEPAL_PROVINCES.length).toBe(7);
+    expect(TOTAL_NEPAL_DISTRICTS).toBe(77);
+
+    const sampleSchool: SchoolProspectRecord = {
+      id: 'sch-1',
+      school_code: 'NP-BAG-00001',
+      official_name: 'Durbar High School (Bhanu Madhyamik Vidyalaya)',
+      alternate_name: null,
+      nepali_name: null,
+      operational_status: 'active',
+      province: 'Bagmati',
+      district: 'Kathmandu',
+      municipality: 'Kathmandu Metropolitan City',
+      municipality_type: 'Metropolitan',
+      ward_number: '27',
+      locality: 'Rani Pokhari',
+      latitude: 27.7076,
+      longitude: 85.3155,
+      coord_precision: 'exact_verified',
+      ownership_type: 'government_community',
+      education_levels: ['Secondary'],
+      grade_range: '1-12',
+      curriculum: 'NEB',
+      official_phone: null,
+      official_email: 'info@durbarhigh.edu.np',
+      official_website: 'https://durbarhigh.edu.np',
+      contact_person_name: null,
+      contact_person_role: null,
+      source_name: 'CEHRD Nepal',
+      source_url: null,
+      verification_status: 'VERIFIED_OFFICIAL',
+      email_verified: true,
+      outreach_stage: 'READY_FOR_OUTREACH',
+      priority: 'HIGH',
+      priority_reason: 'Historic landmark school',
+      do_not_contact: false,
+      opted_out: false,
+      internal_notes: null,
+      next_followup_at: null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const cov = computeNepalCoverage([sampleSchool]);
+    expect(cov.totalProvinces).toBe(7);
+    expect(cov.totalDistricts).toBe(77);
+    expect(cov.coveredProvinces).toBe(1);
+    expect(cov.coveredDistricts).toBe(1);
+    expect(cov.withOfficialEmailCount).toBe(1);
+    expect(cov.withMappedCoordsCount).toBe(1);
+
+    const enMail = renderPersonalizedSchoolEmail('intro_ex_changeable_en', sampleSchool);
+    expect(enMail.language).toBe('en');
+    expect(enMail.subject).toContain('Durbar High School');
+    expect(enMail.body).toContain('Have This. Need That. EXCHANGE it.');
+    expect(enMail.body).toContain('Unsubscribe');
+
+    const neMail = renderPersonalizedSchoolEmail('intro_ex_changeable_ne', sampleSchool);
+    expect(neMail.language).toBe('ne');
+    expect(neMail.subject).toContain('Durbar High School');
+    expect(neMail.body).toContain('Kathmandu Metropolitan City');
+
+    const csv = schoolsToCsv([sampleSchool]);
+    expect(csv).toContain('school_code,official_name,province,district');
+    expect(csv).toContain('"NP-BAG-00001"');
+    expect(csv).toContain('"Durbar High School (Bhanu Madhyamik Vidyalaya)"');
   });
 });
