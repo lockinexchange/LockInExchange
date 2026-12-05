@@ -58,9 +58,14 @@ export function runAutonomousQaChecks(input: AmeQaInput): AmeQaResult {
     }
   }
 
-  // 3. Privacy & PII checks
+  // 3. Privacy & PII checks (strip URLs & ISO dates like 2026-12-06 before phone check)
+  const textWithoutUrlsAndDates = combinedText
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ');
+
   for (const rule of PII_PATTERNS) {
-    if (rule.pattern.test(combinedText)) {
+    const target = rule.reason.includes('phone number') ? textWithoutUrlsAndDates : combinedText;
+    if (rule.pattern.test(target)) {
       issues.push(rule.reason);
       score -= 50;
     }

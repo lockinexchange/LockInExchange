@@ -323,15 +323,16 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(goodPost.passed).toBe(true);
     expect(goodPost.recommendedStatus).toBe('READY');
 
-    // 3. 30-day conservative strategist generates unique idempotent UTM-tracked posts
+    // 3. 30-day conservative strategist generates unique idempotent UTM-tracked posts across all 5 platforms with 0 QA failures
     const plan = generateRolling30DayPlan({
-      platforms: ['instagram', 'facebook', 'linkedin'],
-      weeklyFrequency: { instagram: 3, facebook: 3, linkedin: 3 },
+      platforms: ['instagram', 'facebook', 'linkedin', 'youtube', 'tiktok'],
+      weeklyFrequency: { instagram: 3, facebook: 3, linkedin: 3, youtube: 3, tiktok: 3 },
     });
-    expect(plan.length).toBe(36);
+    expect(plan.length).toBe(60);
     const uniqueKeys = new Set(plan.map((p) => p.idempotencyKey));
-    expect(uniqueKeys.size).toBe(36);
+    expect(uniqueKeys.size).toBe(60);
     expect(plan.every((p) => p.destinationUrl.includes('utm_medium=social'))).toBe(true);
+    expect(plan.every((p) => p.status === 'SCHEDULED' && p.qaScore === 100)).toBe(true);
 
     // 4. Deterministic SVG creative template renders exact dimensions & brand colors
     const svg = renderBrandedCreativeSvg({

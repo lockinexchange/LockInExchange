@@ -84,10 +84,18 @@ export interface PlannedCalendarItem {
   scheduledFor: string;
 }
 
+const ROTATING_HOOKS = [
+  'Did you know?',
+  'Community spotlight:',
+  'Circular tip of the week:',
+  'Why pay cash when you can exchange?',
+];
+
 function adaptForPlatform(
   topic: SeedTopicOpportunity,
   platform: SocialPlatform,
-  trackedUrl: string
+  trackedUrl: string,
+  slotIndex: number
 ): {
   format: string;
   aspectRatio: CreativeAspectRatio;
@@ -96,6 +104,7 @@ function adaptForPlatform(
   hashtags: string[];
   cta: string;
 } {
+  const hook = ROTATING_HOOKS[slotIndex % ROTATING_HOOKS.length];
   const baseQuestion = topic.question || `Discover ${topic.primaryKeyword} on Babbal Exchange.`;
 
   if (platform === 'linkedin') {
@@ -103,7 +112,7 @@ function adaptForPlatform(
       format: 'text',
       aspectRatio: '4:5',
       templateId: 'infographic_steps',
-      caption: `${baseQuestion}\n\nAt Babbal Exchange, individuals and businesses put idle assets, skills, and equipment back into circulation — 100% cashless, with zero asking prices and dual-confirmed ExP recognition.\n\nExplore how it works: ${trackedUrl}`,
+      caption: `${hook} ${baseQuestion}\n\nAt Babbal Exchange, individuals and businesses put idle assets, skills, and equipment back into circulation — 100% cashless, with zero asking prices and dual-confirmed ExP recognition.\n\nExplore how it works: ${trackedUrl}`,
       hashtags: ['#BabbalExchange', '#CircularEconomy', '#CashlessExchange', '#Sustainability'],
       cta: 'Explore Business & Community Exchange',
     };
@@ -114,7 +123,7 @@ function adaptForPlatform(
       format: 'carousel',
       aspectRatio: '4:5',
       templateId: topic.pillar === 'exchange_giveaway_stories' ? 'giveaway_spotlight' : 'aeo_qa_card',
-      caption: `${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — or pass useful items forward through Give Away with zero cash involved.\n\nSave this post and explore live exchanges at babbalexchange.com.`,
+      caption: `${hook} ${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — or pass useful items forward through Give Away with zero cash involved.\n\nSave this post and explore live exchanges at babbalexchange.com.`,
       hashtags: ['#BabbalExchange', '#HaveThisNeedThat', '#GiveAway', '#CircularLiving'],
       cta: 'Swipe & Explore Babbal Exchange',
     };
@@ -125,8 +134,8 @@ function adaptForPlatform(
       format: 'image',
       aspectRatio: '1:1',
       templateId: topic.pillar === 'community_ex_changeable' ? 'event_announcement' : 'editorial_card',
-      caption: `${baseQuestion}\n\nWhat sits unused at home could be someone's next great find. List an item for Exchange or Give Away in under 60 seconds — private contact details stay hidden until you choose SHARE MY INFO.\n\nSee what's happening near you: ${trackedUrl}`,
-      hashtags: ['#BabbalExchange', '#CommunityExchange', '#MakeEveryExchangeBabbal'],
+      caption: `${hook} ${baseQuestion}\n\nWhat sits unused at home could be someone's next great find. List an item for Exchange or Give Away in under 60 seconds — private contact details stay hidden until you choose SHARE MY INFO.\n\nSee what's happening near you: ${trackedUrl}`,
+      hashtags: ['#BabbalExchange', '#CommunityExchange', '#HaveThisNeedThat'],
       cta: 'Discover Nearby Exchanges',
     };
   }
@@ -136,7 +145,7 @@ function adaptForPlatform(
       format: 'short',
       aspectRatio: '9:16',
       templateId: 'aeo_qa_card',
-      caption: `${baseQuestion} Here is how Babbal Exchange makes 100% cashless exchanges and Give Aways simple, safe, and community-first. Try it at ${trackedUrl} #Shorts`,
+      caption: `${hook} ${baseQuestion} Here is how Babbal Exchange makes 100% cashless exchanges and Give Aways simple, safe, and community-first. Try it at ${trackedUrl} #Shorts`,
       hashtags: ['#Shorts', '#BabbalExchange', '#CircularEconomy', '#BarterExchange'],
       cta: 'Watch & Try Babbal Exchange',
     };
@@ -147,8 +156,8 @@ function adaptForPlatform(
     format: 'reel',
     aspectRatio: '9:16',
     templateId: 'editorial_card',
-    caption: `${baseQuestion} Zero cash, zero listing fees — just real people exchanging useful things or giving them a second life on Babbal Exchange!`,
-    hashtags: ['#BabbalExchange', '#MakeEveryExchangeBabbal', '#ZeroCash', '#CommunityReuse'],
+    caption: `${hook} ${baseQuestion} Zero cash, zero listing fees — just real people exchanging useful things or giving them a second life on Babbal Exchange!`,
+    hashtags: ['#BabbalExchange', '#HaveThisNeedThat', '#ZeroCash', '#CommunityReuse'],
     cta: 'Try Babbal Exchange Today',
   };
 }
@@ -196,7 +205,7 @@ export function generateRolling30DayPlan(params: {
         contentId: utmContent,
       });
 
-      const adapted = adaptForPlatform(topic, platform, destinationUrl);
+      const adapted = adaptForPlatform(topic, platform, destinationUrl, i);
 
       // Run Autonomous Quality, Brand & Safety Engine
       const qa = runAutonomousQaChecks({
