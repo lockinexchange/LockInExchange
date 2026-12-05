@@ -25,6 +25,7 @@ import { evaluateCreativeQuality7D, getMediaProvidersRegistry } from '@/lib/ame/
 import {
   ALL_NEPAL_PROVINCES,
   computeNepalCoverage,
+  parseSchoolRosterCsv,
   SchoolProspectRecord,
   schoolsToCsv,
   TOTAL_NEPAL_DISTRICTS,
@@ -460,5 +461,19 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(csv).toContain('school_code,official_name,province,district');
     expect(csv).toContain('"NP-BAG-00001"');
     expect(csv).toContain('"Durbar High School (Bhanu Madhyamik Vidyalaya)"');
+
+    // Validate CEHRD / municipal CSV roster parser (valid row + mismatched district rejected)
+    const parsed = parseSchoolRosterCsv(
+      [
+        'official_name,province,district,municipality,ownership_type,official_email',
+        '"Janahit Model Secondary School, Jomsom",Gandaki,Mustang,Gharapjhong Rural Municipality,government_community,',
+        'Bad Row,Gandaki,Kathmandu,Kathmandu Metropolitan City,government_community,',
+      ].join('\n')
+    );
+    expect(parsed.validRows.length).toBe(1);
+    expect(parsed.validRows[0].province).toBe('Gandaki');
+    expect(parsed.validRows[0].district).toBe('Mustang');
+    expect(parsed.validRows[0].official_email).toBeNull();
+    expect(parsed.errors.length).toBe(1);
   });
 });

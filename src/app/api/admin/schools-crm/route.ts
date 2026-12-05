@@ -4,6 +4,7 @@ import {
   ALL_NEPAL_PROVINCES,
   computeNepalCoverage,
   NEPAL_PROVINCES_AND_DISTRICTS,
+  parseSchoolRosterCsv,
   SCHOOL_OUTREACH_STAGES,
   SchoolProspectRecord,
   schoolsToCsv,
@@ -248,6 +249,95 @@ export async function POST(req: NextRequest) {
         deliveryStatus: dispatch.status,
         message: dispatch.providerResponse,
         emailRecord: logged[0],
+      });
+    }
+
+    if (action === 'bulk_import_csv') {
+      const csvText = String(body.csv || '');
+      if (!csvText.trim()) {
+        return NextResponse.json({ error: 'CSV content is required.' }, { status: 400 });
+      }
+      const { validRows, errors } = parseSchoolRosterCsv(csvText);
+      if (validRows.length === 0) {
+        return NextResponse.json(
+          { error: errors[0] || 'No valid school rows found in CSV.', errors },
+          { status: 400 }
+        );
+      }
+
+      const cappedRows = validRows.slice(0, 500);
+      const existingRes = await sbFetch(
+        'nepal_school_prospects?select=school_code,official_name,district&limit=2000'
+      );
+      const existing: Array<{ school_code: string | null; official_name: string; district: string }> =
+        existingRes.ok ? await existingRes.json() : [];
+      const existingCodes = new Set(existing.map((e) => (e.school_code || '').toUpperCase()).filter(Boolean));
+      const existingNameDist = new Set(
+        existing.map((e) => `${e.official_name.toLowerCase()}::${e.district.toLowerCase()}`)
+      );
+
+      const toInsert = [];
+      let skippedDuplicates = 0;
+      const nowStamp = Date.now().toString().slice(-5);
+
+      for (let i = 0; i < cappedRows.length; i++) {
+        const r = cappedRows[i];
+        const key = `${r.official_name.toLowerCase()}::${r.district.toLowerCase()}`;
+        const codeUpper = r.school_code ? r.school_code.toUpperCase() : '';
+        if (existingNameDist.has(key) || (codeUpper && existingCodes.has(codeUpper))) {
+          skippedDuplicates++;
+          continue;
+        }
+        existingNameDist.add(key);
+        const finalCode =
+          r.school_code ||
+          `NP-${r.province.slice(0, 3).toUpperCase()}-${r.district.slice(0, 3).toUpperCase()}-${nowStamp}-${i + 1}`;
+        existingCodes.add(finalCode.toUpperCase());
+
+        toInsert.push({
+          school_code: finalCode,
+          official_name: r.official_name,
+          province: r.province,
+          district: r.district,
+          municipality: r.municipality,
+          locality: r.locality,
+          ownership_type: r.ownership_type,
+          grade_range: r.grade_range,
+          official_email: r.official_email,
+          official_phone: r.official_phone,
+          official_website: r.official_website,
+          latitude: r.latitude,
+          longitude: r.longitude,
+          coord_precision: r.latitude !== null && r.longitude !== null ? 'approximate_geocoded' : 'unknown',
+          source_name: r.source_name,
+          source_url: r.source_url,
+          verification_status: r.official_email ? 'VERIFIED_SECONDARY' : 'PARTIALLY_VERIFIED',
+          email_verified: false,
+          priority: r.priority,
+          outreach_stage: 'RESEARCH_PENDING',
+        });
+      }
+
+      if (toInsert.length > 0) {
+        const insRes = await sbFetch('nepal_school_prospects', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: JSON.stringify(toInsert),
+        });
+        if (!insRes.ok) {
+          const errJson = await insRes.json().catch(() => ({}));
+          return NextResponse.json(
+            { error: errJson?.message || 'Bulk CSV insert failed.' },
+            { status: 400 }
+          );
+        }
+      }
+
+      return NextResponse.json({
+        ok: true,
+        importedCount: toInsert.length,
+        skippedDuplicates,
+        validationErrors: errors.slice(0, 10),
       });
     }
 

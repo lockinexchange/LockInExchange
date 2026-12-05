@@ -18,6 +18,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -121,8 +122,12 @@ export function AdminSchoolCrm() {
   const [selectedSchool, setSelectedSchool] = useState<SchoolProspectRecord | null>(null);
   const [editDraft, setEditDraft] = useState<Partial<SchoolProspectRecord>>({});
 
-  // Add School form
+  // Add School form & Bulk CSV Import
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [csvText, setCsvText] = useState(
+    'official_name,province,district,municipality,ownership_type,official_email,official_phone,official_website,source_name,priority\n'
+  );
   const [newSchool, setNewSchool] = useState({
     official_name: '',
     province: 'Bagmati' as NepalProvince,
@@ -364,6 +369,35 @@ export function AdminSchoolCrm() {
     }
   };
 
+  const handleBulkImportCsv = async () => {
+    setBusy(true);
+    setBanner(null);
+    try {
+      const res = await fetch('/api/admin/schools-crm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'bulk_import_csv', csv: csvText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({ type: 'err', text: data.error || 'CSV import failed.' });
+      } else {
+        const extra =
+          data.validationErrors?.length > 0
+            ? ` (${data.validationErrors.length} rows had validation warnings)`
+            : '';
+        setBanner({
+          type: 'ok',
+          text: `Imported ${data.importedCount} new schools, skipped ${data.skippedDuplicates} duplicates${extra}.`,
+        });
+        setShowCsvImport(false);
+        await loadData();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleExportToDrive = async () => {
     setBusy(true);
     setBanner(null);
@@ -596,14 +630,91 @@ export function AdminSchoolCrm() {
                 <option value="NEEDS_RESEARCH">NEEDS_RESEARCH</option>
               </select>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Researched School
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCsvImport((v) => !v);
+                  setShowAddForm(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+              >
+                <Upload className="h-3.5 w-3.5" /> Import CEHRD / CSV Roster
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddForm((v) => !v);
+                  setShowCsvImport(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Researched School
+              </button>
+            </div>
           </div>
+
+          {/* Bulk CSV Roster Import Drawer */}
+          {showCsvImport && (
+            <div className="space-y-3 rounded-2xl border border-slate-300 bg-white p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#0B1120]">
+                    Bulk Import Official CEHRD / Municipal School Roster (CSV)
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Validates every row against all 7 Provinces &amp; 77 Districts, skips duplicates
+                    automatically, and keeps blank emails/phones as NULL (zero fabrication).
+                  </p>
+                </div>
+                <button type="button" onClick={() => setShowCsvImport(false)}>
+                  <X className="h-4 w-4 text-slate-400" />
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">
+                  <Upload className="h-3.5 w-3.5" /> Choose .csv file
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      file.text().then((txt) => setCsvText(txt));
+                    }}
+                  />
+                </label>
+                <span className="text-[11px] text-slate-500">
+                  Required columns: <code>official_name, province, district, municipality</code> (up
+                  to 500 rows per import)
+                </span>
+              </div>
+              <textarea
+                rows={6}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 p-3 font-mono text-[11px]"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCsvImport(false)}
+                  className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleBulkImportCsv}
+                  className="rounded-xl bg-[#0B1120] px-5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Validate &amp; Import Roster
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Add School Form */}
           {showAddForm && (
@@ -697,9 +808,12 @@ export function AdminSchoolCrm() {
                   className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 >
                   <option value="government_community">Government / Community</option>
-                  <option value="private_institutional">Private / Institutional</option>
-                  <option value="trust_ngo">Trust / NGO</option>
-                  <option value="international">International</option>
+                  <option value="institutional_private">Institutional / Private</option>
+                  <option value="trust_foundation">Trust / Foundation</option>
+                  <option value="cooperative">Cooperative</option>
+                  <option value="religious_cultural">Religious / Cultural</option>
+                  <option value="specialised">Specialised</option>
+                  <option value="other">Other</option>
                 </select>
                 <input
                   placeholder="Latitude (optional)"

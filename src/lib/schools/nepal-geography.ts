@@ -173,3 +173,165 @@ export function schoolsToCsv(schools: SchoolProspectRecord[]): string {
   );
   return [headers.join(','), ...rows].join('\n');
 }
+
+export interface ParsedSchoolImportRow {
+  school_code?: string;
+  official_name: string;
+  province: NepalProvince;
+  district: string;
+  municipality: string;
+  locality: string | null;
+  ownership_type:
+    | 'government_community'
+    | 'institutional_private'
+    | 'trust_foundation'
+    | 'cooperative'
+    | 'religious_cultural'
+    | 'specialised'
+    | 'other';
+  grade_range: string | null;
+  official_email: string | null;
+  official_phone: string | null;
+  official_website: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  source_name: string;
+  source_url: string | null;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW' | 'NEEDS_RESEARCH';
+}
+
+const VALID_OWNERSHIP_TYPES = new Set([
+  'government_community',
+  'institutional_private',
+  'trust_foundation',
+  'cooperative',
+  'religious_cultural',
+  'specialised',
+  'other',
+]);
+
+function splitCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+/**
+ * Parses an official CEHRD / municipal CSV roster with strict province/district validation
+ * and zero-fabrication defaults (blank contact fields remain null).
+ */
+export function parseSchoolRosterCsv(csvText: string): {
+  validRows: ParsedSchoolImportRow[];
+  errors: string[];
+} {
+  const lines = csvText
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) {
+    return { validRows: [], errors: ['CSV must include a header row and at least one school row.'] };
+  }
+
+  const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/\s+/g, '_'));
+  const col = (name: string) => headers.indexOf(name);
+
+  const nameIdx = col('official_name');
+  const provIdx = col('province');
+  const distIdx = col('district');
+  const muniIdx = col('municipality');
+
+  if (nameIdx === -1 || provIdx === -1 || distIdx === -1 || muniIdx === -1) {
+    return {
+      validRows: [],
+      errors: [
+        'Missing required CSV columns. Required headers: official_name, province, district, municipality.',
+      ],
+    };
+  }
+
+  const validRows: ParsedSchoolImportRow[] = [];
+  const errors: string[] = [];
+
+  for (let r = 1; r < lines.length; r++) {
+    const cells = splitCsvLine(lines[r]);
+    const get = (key: string) => {
+      const idx = col(key);
+      return idx >= 0 && idx < cells.length ? cells[idx].trim() : '';
+    };
+
+    const officialName = get('official_name');
+    const rawProvince = get('province');
+    const rawDistrict = get('district');
+    const municipality = get('municipality');
+
+    const matchedProvince = ALL_NEPAL_PROVINCES.find(
+      (p) => p.toLowerCase() === rawProvince.toLowerCase()
+    );
+    if (!officialName || !municipality || !matchedProvince) {
+      errors.push(`Row ${r + 1}: Invalid or missing official_name, province ("${rawProvince}"), or municipality.`);
+      continue;
+    }
+
+    const matchedDistrict = NEPAL_PROVINCES_AND_DISTRICTS[matchedProvince].find(
+      (d) => d.toLowerCase() === rawDistrict.toLowerCase()
+    );
+    if (!matchedDistrict) {
+      errors.push(`Row ${r + 1}: District "${rawDistrict}" does not belong to ${matchedProvince} Province.`);
+      continue;
+    }
+
+    const rawOwnership = get('ownership_type').toLowerCase();
+    const ownershipType = VALID_OWNERSHIP_TYPES.has(rawOwnership)
+      ? (rawOwnership as ParsedSchoolImportRow['ownership_type'])
+      : 'government_community';
+
+    const rawPriority = get('priority').toUpperCase();
+    const priority = (['HIGH', 'MEDIUM', 'LOW', 'NEEDS_RESEARCH'].includes(rawPriority)
+      ? rawPriority
+      : 'MEDIUM') as ParsedSchoolImportRow['priority'];
+
+    const latNum = get('latitude') ? Number(get('latitude')) : NaN;
+    const lngNum = get('longitude') ? Number(get('longitude')) : NaN;
+
+    validRows.push({
+      school_code: get('school_code') || undefined,
+      official_name: officialName,
+      province: matchedProvince,
+      district: matchedDistrict,
+      municipality,
+      locality: get('locality') || null,
+      ownership_type: ownershipType,
+      grade_range: get('grade_range') || null,
+      official_email: get('official_email') || null,
+      official_phone: get('official_phone') || null,
+      official_website: get('official_website') || null,
+      latitude: Number.isFinite(latNum) ? latNum : null,
+      longitude: Number.isFinite(lngNum) ? lngNum : null,
+      source_name: get('source_name') || 'CEHRD / Municipal CSV Import',
+      source_url: get('source_url') || null,
+      priority,
+    });
+  }
+
+  return { validRows, errors };
+}
