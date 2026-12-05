@@ -36,7 +36,7 @@ Return ONLY valid JSON with keys: headline (max 65 chars), caption (platform-nat
 
   const userPrompt = `Create a fresh ${params.platform} post for topic: "${params.topic}". Objective: "${params.objective || 'Grow community exchanges and Give Aways'}".`;
 
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-3.5-flash-lite';
   const res = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -90,7 +90,11 @@ export async function generateCampaignImageWithGemini(params: {
 
   const safePrompt = `${params.prompt}. Brand aesthetic: clean modern editorial photography for Babbal Exchange, warm human connection, subtle Deep Navy (#0B1120), Vibrant Teal (#14B8A6), and Electric Coral (#FF5733) accents. IMPORTANT: Do NOT include any text, words, letters, prices, or watermarks in the image.`;
 
-  const modelsToTry = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+  const modelsToTry = [
+    'gemini-3.1-flash-lite-image',
+    'gemini-3.1-flash-image',
+    'gemini-2.5-flash-image',
+  ];
   let lastError = 'Gemini image generation failed.';
 
   for (const model of modelsToTry) {

@@ -27,9 +27,9 @@ export function getMediaProvidersRegistry(): MediaProviderInfo[] {
     },
     {
       id: 'gemini_imagen',
-      name: 'Google Gemini / Imagen Visual Engine',
+      name: 'Google Gemini Visual & Copy Engine',
       capabilities: ['static_image', 'image_edit'],
-      models: ['imagen-3.0-generate-002', 'gemini-2.5-flash-image'],
+      models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-image'],
       estimatedCostPerAssetUsd: 0.03,
       status: hasGemini ? 'active' : 'not_configured',
       requiredEnvVars: ['GEMINI_API_KEY'],
