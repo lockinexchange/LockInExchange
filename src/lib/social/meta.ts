@@ -10,6 +10,7 @@ export const META_OAUTH_SCOPES = [
   'pages_manage_posts',
   'instagram_basic',
   'instagram_content_publish',
+  'business_management',
 ] as const;
 
 export function getMetaConfig() {
@@ -75,6 +76,7 @@ export function buildMetaOAuthUrl(state: string, appIdOverride?: string): string
     redirect_uri: cfg.redirectUri,
     state,
     response_type: 'code',
+    auth_type: 'rerequest',
     scope: META_OAUTH_SCOPES.join(','),
   });
   return `https://www.facebook.com/${META_GRAPH_VERSION}/dialog/oauth?${params.toString()}`;
@@ -150,28 +152,65 @@ export async function exchangeMetaCodeForPages(code: string): Promise<{
   const expiresInSeconds: number | undefined = longData.expires_in || shortData.expires_in;
 
   // Step 3: Fetch managed Facebook Pages & linked Instagram Business Accounts
+  const pageFields = 'id,name,access_token,instagram_business_account{id,username,name}';
   const pagesRes = await fetch(
-    `${META_GRAPH_BASE}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,name}&access_token=${encodeURIComponent(userToken)}`
+    `${META_GRAPH_BASE}/me/accounts?fields=${encodeURIComponent(pageFields)}&limit=50&access_token=${encodeURIComponent(userToken)}`
   );
   const pagesData = await pagesRes.json();
   if (!pagesRes.ok) {
     throw new Error(pagesData?.error?.message || 'Unable to fetch Facebook Pages.');
   }
 
-  const rawPages = Array.isArray(pagesData.data) ? pagesData.data : [];
-  const pages: MetaManagedPage[] = rawPages.map(
-    (p: {
-      id: string;
-      name: string;
-      access_token: string;
-      instagram_business_account?: { id: string; username?: string; name?: string };
-    }) => ({
+  type RawMetaPage = {
+    id: string;
+    name: string;
+    access_token?: string;
+    instagram_business_account?: { id: string; username?: string; name?: string };
+  };
+
+  let rawPages: RawMetaPage[] = Array.isArray(pagesData.data) ? pagesData.data : [];
+
+  // Fallback for Business Portfolio-owned Pages (common with Facebook Login for Business)
+  if (rawPages.length === 0) {
+    const bizFields = `id,name,owned_pages{${pageFields}},client_pages{${pageFields}}`;
+    const bizRes = await fetch(
+      `${META_GRAPH_BASE}/me/businesses?fields=${encodeURIComponent(bizFields)}&access_token=${encodeURIComponent(userToken)}`
+    );
+    const bizData = await bizRes.json().catch(() => ({ data: [] }));
+    const businesses = Array.isArray(bizData.data) ? bizData.data : [];
+    const collected: RawMetaPage[] = [];
+    for (const biz of businesses) {
+      const owned = Array.isArray(biz?.owned_pages?.data) ? biz.owned_pages.data : [];
+      const client = Array.isArray(biz?.client_pages?.data) ? biz.client_pages.data : [];
+      collected.push(...owned, ...client);
+    }
+    rawPages = collected.filter((p) => p?.id && p?.access_token);
+  }
+
+  const pages: MetaManagedPage[] = rawPages
+    .filter((p) => Boolean(p.access_token))
+    .map((p) => ({
       pageId: p.id,
       pageName: p.name,
-      pageAccessToken: p.access_token,
+      pageAccessToken: p.access_token as string,
       instagramAccount: p.instagram_business_account,
-    })
-  );
+    }));
+
+  if (pages.length === 0) {
+    const permRes = await fetch(
+      `${META_GRAPH_BASE}/me/permissions?access_token=${encodeURIComponent(userToken)}`
+    );
+    const permData = await permRes.json().catch(() => ({ data: [] }));
+    const granted = Array.isArray(permData.data)
+      ? permData.data
+          .filter((d: { status?: string }) => d.status === 'granted')
+          .map((d: { permission?: string }) => d.permission)
+          .join(', ')
+      : 'none';
+    throw new Error(
+      `Meta returned 0 Pages (granted scopes: ${granted || 'none'}). Ensure your Facebook profile has Full Control of the Page inside Business Portfolio Settings -> Pages.`
+    );
+  }
 
   return { pages, expiresInSeconds };
 }
