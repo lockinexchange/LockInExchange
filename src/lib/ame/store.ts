@@ -25,7 +25,20 @@ async function sbFetch(path: string, init?: RequestInit) {
 }
 
 export async function getAmeDashboardState() {
-  const [settingsRes, capRes, knowRes, topicsRes, calRes, logsRes, alertsRes] = await Promise.all([
+  const [
+    settingsRes,
+    capRes,
+    knowRes,
+    topicsRes,
+    calRes,
+    logsRes,
+    alertsRes,
+    campRes,
+    driveRes,
+    perfRes,
+    expRes,
+    insRes,
+  ] = await Promise.all([
     sbFetch('ame_settings?id=eq.default&select=*'),
     sbFetch('ame_platform_capabilities?select=*&order=platform.asc'),
     sbFetch('ame_brand_knowledge?select=*&order=last_synced_at.desc&limit=25'),
@@ -33,6 +46,11 @@ export async function getAmeDashboardState() {
     sbFetch('ame_content_calendar?select=*&order=scheduled_for.asc&limit=80'),
     sbFetch('ame_agent_logs?select=*&order=created_at.desc&limit=20'),
     sbFetch('ame_alerts?resolved=eq.false&select=*&order=created_at.desc&limit=15'),
+    sbFetch('ame_campaigns?select=*&order=created_at.desc&limit=20'),
+    sbFetch('ame_drive_assets?select=*&order=created_at.desc&limit=40'),
+    sbFetch('ame_post_performance?select=*&order=captured_at.desc&limit=30'),
+    sbFetch('ame_experiments?select=*&order=created_at.desc&limit=20'),
+    sbFetch('ame_learning_insights?select=*&order=created_at.desc&limit=20'),
   ]);
 
   const settingsRows = settingsRes?.ok ? await settingsRes.json() : [];
@@ -42,6 +60,11 @@ export async function getAmeDashboardState() {
   const calendar = calRes?.ok ? await calRes.json() : [];
   const logs = logsRes?.ok ? await logsRes.json() : [];
   const alerts = alertsRes?.ok ? await alertsRes.json() : [];
+  const campaigns = campRes?.ok ? await campRes.json() : [];
+  const driveAssets = driveRes?.ok ? await driveRes.json() : [];
+  const performance = perfRes?.ok ? await perfRes.json() : [];
+  const experiments = expRes?.ok ? await expRes.json() : [];
+  const insights = insRes?.ok ? await insRes.json() : [];
 
   return {
     settings: settingsRows[0] || null,
@@ -51,7 +74,82 @@ export async function getAmeDashboardState() {
     calendar,
     logs,
     alerts,
+    campaigns,
+    driveAssets,
+    performance,
+    experiments,
+    insights,
   };
+}
+
+export async function recordDriveAsset(asset: {
+  driveFileId: string;
+  driveFolderId: string;
+  webViewLink: string;
+  filename: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  width?: number;
+  height?: number;
+  aspectRatio?: string;
+  assetType: 'static_image' | 'animated_motion' | 'video' | 'audio' | 'brief_doc' | 'report';
+  platform?: string;
+  provider?: string;
+  model?: string;
+  qaDimensions?: Record<string, unknown>;
+  checksumSha256?: string;
+  estimatedCostUsd?: number;
+  createdBy?: string;
+}) {
+  const res = await sbFetch('ame_drive_assets?on_conflict=drive_file_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({
+      drive_file_id: asset.driveFileId,
+      drive_folder_id: asset.driveFolderId,
+      web_view_link: asset.webViewLink,
+      filename: asset.filename,
+      mime_type: asset.mimeType,
+      file_size_bytes: asset.fileSizeBytes,
+      width: asset.width ?? null,
+      height: asset.height ?? null,
+      aspect_ratio: asset.aspectRatio ?? null,
+      asset_type: asset.assetType,
+      platform: asset.platform ?? null,
+      provider: asset.provider || 'babbal_svg_studio',
+      model: asset.model || 'brand-layout-v2',
+      approval_status: 'approved',
+      qa_dimensions: asset.qaDimensions || {},
+      checksum_sha256: asset.checksumSha256 ?? null,
+      estimated_cost_usd: asset.estimatedCostUsd ?? 0,
+      created_by: asset.createdBy ?? 'super_admin',
+    }),
+  });
+  if (!res?.ok) throw new Error('Failed to record Drive asset metadata in Supabase.');
+  const rows = await res.json();
+  return rows[0] || null;
+}
+
+export async function createAmeExperiment(input: {
+  hypothesis: string;
+  variantA: string;
+  variantB: string;
+  primaryKpi: string;
+}) {
+  const res = await sbFetch('ame_experiments', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      hypothesis: input.hypothesis,
+      variant_a: input.variantA,
+      variant_b: input.variantB,
+      primary_kpi: input.primaryKpi,
+      status: 'running',
+    }),
+  });
+  if (!res?.ok) throw new Error('Failed to create experiment.');
+  const rows = await res.json();
+  return rows[0] || null;
 }
 
 export async function updateAmeSettings(patch: Record<string, unknown>) {

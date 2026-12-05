@@ -20,6 +20,8 @@ import {
 import { runAutonomousQaChecks } from '@/lib/ame/quality-safety';
 import { generateRolling30DayPlan } from '@/lib/ame/strategist';
 import { renderBrandedCreativeSvg } from '@/lib/ame/creative-templates';
+import { buildAssetFilename } from '@/lib/ame/google-drive';
+import { evaluateCreativeQuality7D, getMediaProvidersRegistry } from '@/lib/ame/media-providers';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -346,5 +348,41 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(svg).toContain('width="1080" height="1350"');
     expect(svg).toContain('#FF5733');
     expect(svg).toContain('#14B8A6');
+
+    // 5. Animated Motion SVG, 7-dimension QA, Drive filename convention, and Media Providers
+    const animatedSvg = renderBrandedCreativeSvg({
+      templateId: 'editorial_card',
+      placementId: 'tiktok_vertical',
+      pillarLabel: 'Motion Creative',
+      headline: 'Have This. Need That. EXCHANGE it.',
+      subtext: 'Zero asking prices.',
+      cta: 'Explore Babbal Exchange',
+      animated: true,
+    });
+    expect(animatedSvg).toContain('width="1080" height="1920"');
+    expect(animatedSvg).toContain('@keyframes babbalPulse');
+
+    const fname = buildAssetFilename({
+      campaign: 'Founding 1000',
+      platform: 'instagram',
+      format: 'reel',
+      version: 3,
+      status: 'approved',
+      ext: 'svg',
+    });
+    expect(fname).toMatch(/^BABBAL_FOUNDING1000_INSTAGRAM_REEL_V03_\d{8}_APPROVED\.svg$/);
+
+    const qa7 = evaluateCreativeQuality7D({
+      headline: 'Have This. Need That. EXCHANGE it.',
+      placementWidth: 1080,
+      placementHeight: 1350,
+      hasLogo: true,
+      isAnimated: true,
+    });
+    expect(qa7.overallScore).toBeGreaterThanOrEqual(90);
+    expect(qa7.requiresHumanApproval).toBe(true);
+
+    const providers = getMediaProvidersRegistry();
+    expect(providers.find((p) => p.id === 'babbal_svg_studio')?.status).toBe('active');
   });
 });

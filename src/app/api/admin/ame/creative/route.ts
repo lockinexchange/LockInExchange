@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
   const aspectRatio = (sp.get('ratio') || '1:1') as CreativeAspectRatio;
   const placementId = sp.get('placement') || undefined;
   const showSafeZones = sp.get('safeZones') === '1';
+  const animated = sp.get('animated') === '1';
   const pillar = sp.get('pillar') || 'Circular Exchange';
   const headline =
     sp.get('headline') || 'Have This. Need That. EXCHANGE it.';
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
     subtext,
     cta,
     showSafeZones,
+    animated,
   });
 
   return new NextResponse(svg, {

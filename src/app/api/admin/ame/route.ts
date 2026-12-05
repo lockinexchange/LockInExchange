@@ -6,21 +6,38 @@ import {
 } from '@/lib/ame/brand-intelligence';
 import {
   CREATIVE_TEMPLATES,
+  CreativeTemplateId,
   PLATFORM_FORMAT_REGISTRY,
+  renderBrandedCreativeSvg,
 } from '@/lib/ame/creative-templates';
 import {
   buildPublicWebsiteSnapshots,
   generateRolling30DayPlan,
 } from '@/lib/ame/strategist';
 import {
+  createAmeExperiment,
   getAmeDashboardState,
   logAmeAgent,
+  recordDriveAsset,
   updateAmeCalendarItem,
   updateAmeSettings,
   upsertCalendarPlan,
   upsertWebsiteKnowledge,
 } from '@/lib/ame/store';
 import { getPublishingProvider, PostizProvider } from '@/lib/ame/provider';
+import {
+  bootstrapAmeDriveLibrary,
+  buildAssetFilename,
+  ensureDriveFolder,
+  getActiveGoogleDriveToken,
+  getGoogleDriveOAuthConfig,
+  uploadAssetToDrive,
+} from '@/lib/ame/google-drive';
+import {
+  evaluateCreativeQuality7D,
+  getMediaProvidersRegistry,
+} from '@/lib/ame/media-providers';
+import { listStoredSocialConnections } from '@/lib/social/connections-store';
 import { SocialPlatform, SocialPostItem } from '@/lib/social/manager';
 
 export async function GET() {
@@ -29,14 +46,29 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const state = await getAmeDashboardState();
+  const [state, connections] = await Promise.all([
+    getAmeDashboardState(),
+    listStoredSocialConnections(),
+  ]);
   const postiz = new PostizProvider();
+  const driveCfg = getGoogleDriveOAuthConfig();
+  const driveConn = connections.find(
+    (c) => c.platform === 'google_drive' && c.connection_status === 'connected'
+  );
 
   return NextResponse.json({
     ...state,
     brandSystem: BABBAL_BRAND_DESIGN_SYSTEM,
     templates: CREATIVE_TEMPLATES,
     placements: PLATFORM_FORMAT_REGISTRY,
+    mediaProviders: getMediaProvidersRegistry(),
+    googleDrive: {
+      isConfigured: driveCfg.isConfigured,
+      isConnected: Boolean(driveConn),
+      rootFolderId: driveCfg.rootFolderId,
+      rootFolderUrl: driveCfg.rootFolderUrl,
+      redirectUri: driveCfg.redirectUri,
+    },
     providers: {
       directOfficial: { available: true, label: 'Direct Official APIs (Meta, LinkedIn, YouTube, TikTok)' },
       postiz: {
@@ -63,8 +95,20 @@ export async function POST(req: NextRequest) {
       | 'toggle_emergency_pause'
       | 'toggle_autonomous'
       | 'publish_calendar_item'
-      | 'cancel_calendar_item';
+      | 'cancel_calendar_item'
+      | 'bootstrap_drive_folders'
+      | 'save_creative_to_drive'
+      | 'create_experiment';
     itemId?: string;
+    templateId?: CreativeTemplateId;
+    placementId?: string;
+    headline?: string;
+    animated?: boolean;
+    campaignSlug?: string;
+    hypothesis?: string;
+    variantA?: string;
+    variantB?: string;
+    primaryKpi?: string;
     weeklyFrequency?: Partial<Record<SocialPlatform, number>>;
     aiMode?: 'LOCAL_FIRST' | 'HYBRID' | 'EXTERNAL_FALLBACK';
     monthlyAiBudgetUsd?: number;
@@ -205,6 +249,125 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: pubRes.error || 'Publish failed', item: updated }, { status: 409 });
       }
       return NextResponse.json({ ok: true, item: updated, externalPostId: pubRes.externalPostId });
+    }
+
+    if (body.action === 'bootstrap_drive_folders') {
+      const token = await getActiveGoogleDriveToken();
+      if (!token) {
+        return NextResponse.json(
+          { error: 'Google Drive is not connected yet. Click "Connect Google Drive" first.' },
+          { status: 409 }
+        );
+      }
+      const res = await bootstrapAmeDriveLibrary(token);
+      await logAmeAgent('MarketingOperationsAgent', 'bootstrap_drive_folders', 'ok', {
+        rootFolderId: res.rootFolderId,
+        folderCount: res.folders.length,
+      });
+      return NextResponse.json({ ok: true, ...res });
+    }
+
+    if (body.action === 'save_creative_to_drive') {
+      const token = await getActiveGoogleDriveToken();
+      if (!token) {
+        return NextResponse.json(
+          { error: 'Google Drive is not connected yet. Click "Connect Google Drive" first.' },
+          { status: 409 }
+        );
+      }
+      const placement =
+        PLATFORM_FORMAT_REGISTRY.find((p) => p.id === body.placementId) ||
+        PLATFORM_FORMAT_REGISTRY[0];
+      const templateId: CreativeTemplateId = body.templateId || 'editorial_card';
+      const headline = (body.headline || 'Have This. Need That. EXCHANGE it.').trim();
+      const animated = Boolean(body.animated);
+
+      const svg = renderBrandedCreativeSvg({
+        templateId,
+        placementId: placement.id,
+        pillarLabel: animated ? 'Motion Creative' : 'Brand Campaign',
+        headline,
+        subtext: '100% cashless community exchanges & Give Aways — zero asking prices.',
+        cta: 'Explore Babbal Exchange',
+        animated,
+      });
+
+      const qa7d = evaluateCreativeQuality7D({
+        headline,
+        placementWidth: placement.width,
+        placementHeight: placement.height,
+        hasLogo: true,
+        isAnimated: animated,
+        campaignMessage: headline,
+      });
+
+      const targetFolder = await ensureDriveFolder(
+        token,
+        getGoogleDriveOAuthConfig().rootFolderId,
+        animated ? '04_VIDEO_LIBRARY' : '03_IMAGE_LIBRARY'
+      );
+      const filename = buildAssetFilename({
+        campaign: body.campaignSlug || 'BABBAL',
+        platform: placement.platform,
+        format: animated ? 'MOTION' : placement.id.replace(`${placement.platform}_`, ''),
+        version: 1,
+        status: 'APPROVED',
+        ext: 'svg',
+      });
+
+      const uploaded = await uploadAssetToDrive({
+        accessToken: token,
+        folderId: targetFolder.id,
+        filename,
+        mimeType: 'image/svg+xml',
+        content: svg,
+      });
+
+      const record = await recordDriveAsset({
+        driveFileId: uploaded.driveFileId,
+        driveFolderId: uploaded.driveFolderId,
+        webViewLink: uploaded.webViewLink,
+        filename: uploaded.filename,
+        mimeType: 'image/svg+xml',
+        fileSizeBytes: uploaded.fileSizeBytes,
+        width: placement.width,
+        height: placement.height,
+        aspectRatio: placement.aspectRatio,
+        assetType: animated ? 'animated_motion' : 'static_image',
+        platform: placement.platform,
+        provider: 'babbal_svg_studio',
+        model: animated ? 'kinetic-motion-svg-v1' : 'brand-layout-v2',
+        qaDimensions: qa7d as unknown as Record<string, unknown>,
+        checksumSha256: uploaded.checksumSha256,
+        estimatedCostUsd: 0,
+        createdBy: session.email,
+      });
+
+      await logAmeAgent('CreativeProductionAgent', 'save_creative_to_drive', 'ok', {
+        driveFileId: uploaded.driveFileId,
+        filename: uploaded.filename,
+      });
+
+      return NextResponse.json({ ok: true, asset: record, webViewLink: uploaded.webViewLink, qa7d });
+    }
+
+    if (body.action === 'create_experiment') {
+      if (!body.hypothesis || !body.variantA || !body.variantB) {
+        return NextResponse.json(
+          { error: 'Hypothesis, Variant A, and Variant B are required.' },
+          { status: 400 }
+        );
+      }
+      const exp = await createAmeExperiment({
+        hypothesis: body.hypothesis,
+        variantA: body.variantA,
+        variantB: body.variantB,
+        primaryKpi: body.primaryKpi || 'website_sessions',
+      });
+      await logAmeAgent('ExperimentationAgent', 'create_experiment', 'ok', {
+        experimentId: exp?.id,
+      });
+      return NextResponse.json({ ok: true, experiment: exp });
     }
 
     return NextResponse.json({ error: 'Unknown AME action.' }, { status: 400 });

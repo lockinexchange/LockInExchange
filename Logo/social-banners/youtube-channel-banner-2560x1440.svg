@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" fill="none">
+  <title>Babbal Exchange — YouTube Channel Banner (2560x1440, TV/Desktop/Mobile Safe Center)</title>
+  <defs>
+    <linearGradient id="ytBg" x1="0" y1="0" x2="2560" y2="1440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111A30"/>
+      <stop offset="50%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </linearGradient>
+    <radialGradient id="ytGlow1" cx="28%" cy="50%" r="35%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ytGlow2" cx="76%" cy="50%" r="32%">
+      <stop offset="0%" stop-color="#FF5733" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="2560" height="1440" fill="url(#ytBg)"/>
+  <rect width="2560" height="1440" fill="url(#ytGlow1)"/>
+  <rect width="2560" height="1440" fill="url(#ytGlow2)"/>
+
+  <!-- Subtle architectural grid lines -->
+  <line x1="0" y1="509" x2="2560" y2="509" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+  <line x1="0" y1="931" x2="2560" y2="931" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+
+  <!-- Centered Safe Area (1546x423 centered at 507..2053, 509..931 — guaranteed visible on ALL devices) -->
+  <g transform="translate(650, 588)">
+    <!-- Concept B Emblem -->
+    <g transform="scale(4.1)">
+      <rect width="64" height="64" rx="16" fill="#162033"/>
+      <rect x="0.8" y="0.8" width="62.4" height="62.4" rx="15.2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <path d="M13 38C13 26.5 21 18.5 31.5 18.5C35.8 18.5 39.2 20.1 41.6 22.8" stroke="#14B8A6" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5" stroke="#14B8A6" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
+      <rect x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="#FF5733"/>
+    </g>
+
+    <!-- Brand Wordmark & Main Slogan -->
+    <text x="315" y="102" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="96" font-weight="800" letter-spacing="6">BABBAL <tspan fill="#CBD5E1" font-weight="700">E</tspan><tspan fill="#FF5733" font-weight="800">X</tspan><tspan fill="#CBD5E1" font-weight="700">CHANGE</tspan></text>
+    <text x="318" y="176" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="1.5">Have This. Need That. <tspan fill="#FF5733" font-weight="800">EXCHANGE it.</tspan></text>
+    <text x="318" y="232" fill="#14B8A6" font-family="monospace" font-size="28" font-weight="700" letter-spacing="3">100% CASHLESS EXCHANGE &amp; GIVE AWAY · BABBALEXCHANGE.COM</text>
+  </g>
+</svg>

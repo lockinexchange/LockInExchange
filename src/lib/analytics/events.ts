@@ -23,7 +23,18 @@ export type FunnelEventName =
   | 'location_permission_denied'
   | 'radius_changed'
   | 'map_marker_selected'
-  | 'search_this_area';
+  | 'search_this_area'
+  | 'giveaway_interest_submitted'
+  | 'giveaway_completed'
+  | 'share_my_info_confirmed'
+  | 'exp_earned'
+  | 'listing_saved'
+  | 'listing_shared'
+  | 'cta_clicked'
+  | 'school_application_submitted'
+  | 'vault_submission_created'
+  | 'ame_creative_saved_to_drive'
+  | 'ame_post_published';
 
 const FORBIDDEN_PII_KEYS = new Set([
   'email',

@@ -132,6 +132,7 @@ export function renderBrandedCreativeSvg(params: {
   subtext: string;
   cta: string;
   showSafeZones?: boolean;
+  animated?: boolean;
 }): string {
   const placement = params.placementId
     ? PLATFORM_FORMAT_REGISTRY.find((p) => p.id === params.placementId)
@@ -174,6 +175,18 @@ export function renderBrandedCreativeSvg(params: {
   const contentW = w - padX - safeRight;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">
+  ${
+    params.animated
+      ? `<style>
+    @keyframes babbalPulse { 0%, 100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.16); } }
+    @keyframes babbalSlideUp { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes babbalFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .ame-diamond { transform-box: fill-box; transform-origin: center; animation: babbalPulse 2.4s ease-in-out infinite; }
+    .ame-headline { animation: babbalSlideUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .ame-cta { animation: babbalFloat 3.6s ease-in-out infinite; }
+  </style>`
+      : ''
+  }
   <rect width="${w}" height="${h}" fill="${bg}"/>
   <circle cx="${w - padX}" cy="${safeTop}" r="${Math.round(Math.min(w, h) * 0.34)}" fill="${c.vibrantTeal}" fill-opacity="0.08"/>
   <circle cx="${padX}" cy="${h - safeBottom}" r="${Math.round(Math.min(w, h) * 0.28)}" fill="${c.electricCoral}" fill-opacity="0.09"/>
@@ -192,7 +205,7 @@ export function renderBrandedCreativeSvg(params: {
       <path d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5" stroke="${c.vibrantTeal}" stroke-width="4.4" stroke-linecap="round"/>
       <path d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
       <path d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
-      <rect x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="${c.electricCoral}"/>
+      <rect class="ame-diamond" x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="${c.electricCoral}"/>
     </g>
     <text x="${Math.round(headerScale * 78)}" y="${Math.round(headerScale * 30)}" fill="${fg}" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="${Math.round(headerScale * 24)}" font-weight="800" letter-spacing="3">BABBAL</text>
     <text x="${Math.round(headerScale * 79)}" y="${Math.round(headerScale * 52)}" fill="${muted}" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="${Math.round(headerScale * 13)}" font-weight="700" letter-spacing="6">E<tspan fill="${c.electricCoral}">X</tspan>CHANGE</text>
@@ -203,12 +216,14 @@ export function renderBrandedCreativeSvg(params: {
   <text x="${padX + 22}" y="${badgeY + (isWide ? 24 : 28)}" fill="#FFFFFF" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="${isWide ? 15 : 18}" font-weight="800" letter-spacing="2">${escapeXml(params.pillarLabel.toUpperCase().slice(0, 26))}</text>
 
   <!-- Reflowed Headline -->
+  <g class="ame-headline">
   ${headlineLines
     .map(
       (line, idx) =>
         `<text x="${padX}" y="${headlineStartY + idx * Math.round(headlineSize * 1.16)}" fill="${fg}" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="${headlineSize}" font-weight="800">${escapeXml(line)}</text>`
     )
     .join('\n  ')}
+  </g>
 
   <!-- Supporting Copy -->
   ${subLines

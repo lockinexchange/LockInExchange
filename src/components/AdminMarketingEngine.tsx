@@ -3,17 +3,22 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   Bot,
   Calendar,
   CheckCircle2,
   Cpu,
+  ExternalLink,
+  FolderOpen,
   Globe,
+  HardDrive,
   Palette,
   PauseCircle,
   PlayCircle,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  UploadCloud,
   Wand2,
 } from 'lucide-react';
 import { SocialPlatform } from '@/lib/social/manager';
@@ -23,8 +28,9 @@ import {
   PlatformPlacementSpec,
 } from '@/lib/ame/creative-templates';
 import { BrandDesignSystem } from '@/lib/ame/brand-intelligence';
+import { MediaProviderInfo } from '@/lib/ame/media-providers';
 
-type SubView = 'dashboard' | 'brand' | 'creative' | 'capabilities';
+type SubView = 'dashboard' | 'creative' | 'drive' | 'campaigns' | 'brand' | 'capabilities';
 
 interface AmeStateResponse {
   settings: {
@@ -93,6 +99,49 @@ interface AmeStateResponse {
   brandSystem: BrandDesignSystem;
   templates: CreativeTemplateSpec[];
   placements?: PlatformPlacementSpec[];
+  mediaProviders?: MediaProviderInfo[];
+  googleDrive?: {
+    isConfigured: boolean;
+    isConnected: boolean;
+    rootFolderId: string;
+    rootFolderUrl: string;
+    redirectUri: string;
+  };
+  campaigns?: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    objective: string;
+    category: string;
+    audience_segment: string;
+    landing_path: string;
+    status: string;
+  }>;
+  driveAssets?: Array<{
+    id: string;
+    drive_file_id: string;
+    web_view_link: string;
+    filename: string;
+    mime_type: string;
+    file_size_bytes: number;
+    width: number | null;
+    height: number | null;
+    aspect_ratio: string | null;
+    asset_type: string;
+    platform: string | null;
+    provider: string;
+    approval_status: string;
+    created_at: string;
+  }>;
+  experiments?: Array<{
+    id: string;
+    hypothesis: string;
+    variant_a: string;
+    variant_b: string;
+    primary_kpi: string;
+    status: string;
+    created_at: string;
+  }>;
   providers: {
     directOfficial: { available: boolean; label: string };
     postiz: { available: boolean; label: string };
@@ -123,9 +172,15 @@ export function AdminMarketingEngine() {
   const [previewTemplate, setPreviewTemplate] = useState<CreativeTemplateId>('editorial_card');
   const [previewPlacement, setPreviewPlacement] = useState<string>('instagram_square');
   const [showSafeZones, setShowSafeZones] = useState(true);
+  const [animatedMode, setAnimatedMode] = useState(true);
   const [previewHeadline, setPreviewHeadline] = useState(
     'Have This. Need That. EXCHANGE it.'
   );
+
+  // Experiment form state
+  const [expHypothesis, setExpHypothesis] = useState('');
+  const [expVariantA, setExpVariantA] = useState('');
+  const [expVariantB, setExpVariantB] = useState('');
 
   async function loadAme() {
     setLoading(true);
@@ -171,6 +226,15 @@ export function AdminMarketingEngine() {
           );
         } else if (action === 'generate_30d_calendar') {
           setNotice(`Rolling 30-day calendar replenished (${json.plannedItems} QA-checked items).`);
+        } else if (action === 'bootstrap_drive_folders') {
+          setNotice(`Google Drive library verified! Created/verified ${json.folders?.length || 10} folders in your Drive root.`);
+        } else if (action === 'save_creative_to_drive') {
+          setNotice(`Saved creative directly to Google Drive! (${json.asset?.filename || 'Uploaded'})`);
+        } else if (action === 'create_experiment') {
+          setExpHypothesis('');
+          setExpVariantA('');
+          setExpVariantB('');
+          setNotice('Controlled marketing experiment created and logged.');
         } else {
           setNotice('AME engine state updated.');
         }
@@ -378,9 +442,11 @@ export function AdminMarketingEngine() {
       <div className="flex flex-wrap gap-2 text-xs font-bold">
         {[
           { id: 'dashboard', label: `30-Day Calendar (${calendar.length})`, icon: Calendar },
-          { id: 'brand', label: `Brand Intelligence & Sync (${data?.knowledge.length ?? 0})`, icon: Globe },
-          { id: 'creative', label: `Creative Template Studio (${data?.templates.length ?? 5})`, icon: Palette },
-          { id: 'capabilities', label: 'Platform Matrix & Agent Health', icon: Cpu },
+          { id: 'creative', label: `AI Creative & Motion Studio`, icon: Palette },
+          { id: 'drive', label: `Google Drive Library (${data?.driveAssets?.length ?? 0})`, icon: HardDrive },
+          { id: 'campaigns', label: `Campaigns & Learning (${data?.campaigns?.length ?? 0})`, icon: BarChart3 },
+          { id: 'brand', label: `Brand & Website Sync (${data?.knowledge.length ?? 0})`, icon: Globe },
+          { id: 'capabilities', label: 'Platform Matrix & Health', icon: Cpu },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -601,68 +667,301 @@ export function AdminMarketingEngine() {
         </div>
       )}
 
-      {/* SUBVIEW 3: CREATIVE TEMPLATE STUDIO */}
+      {/* SUBVIEW 3: CREATIVE & MOTION STUDIO */}
       {subView === 'creative' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 text-xs lg:col-span-5">
-            <h3 className="text-sm font-extrabold text-[#0B1120]">
-              Deterministic Branded Template Studio ($0 Image API Cost)
-            </h3>
-            <div>
-              <label className="block font-bold text-slate-600">Template Layout</label>
-              <select
-                value={previewTemplate}
-                onChange={(e) => setPreviewTemplate(e.target.value as CreativeTemplateId)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold"
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 text-xs lg:col-span-5">
+              <h3 className="text-sm font-extrabold text-[#0B1120]">
+                Babbal Creative &amp; Motion Studio ($0 Deterministic + Multi-Provider)
+              </h3>
+              <div>
+                <label className="block font-bold text-slate-600">Template Layout</label>
+                <select
+                  value={previewTemplate}
+                  onChange={(e) => setPreviewTemplate(e.target.value as CreativeTemplateId)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold"
+                >
+                  {(data?.templates || []).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600">Platform Placement &amp; Dimensions</label>
+                <select
+                  value={previewPlacement}
+                  onChange={(e) => setPreviewPlacement(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold"
+                >
+                  {(data?.placements || []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} — {p.width}×{p.height}px
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={animatedMode}
+                    onChange={(e) => setAnimatedMode(e.target.checked)}
+                  />
+                  Animated Motion Mode
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={showSafeZones}
+                    onChange={(e) => setShowSafeZones(e.target.checked)}
+                  />
+                  Safe-Zone Overlay
+                </label>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600">Headline Text</label>
+                <textarea
+                  rows={3}
+                  value={previewHeadline}
+                  onChange={(e) => setPreviewHeadline(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 p-3"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() =>
+                  runAction('save_creative_to_drive', {
+                    templateId: previewTemplate,
+                    placementId: previewPlacement,
+                    headline: previewHeadline,
+                    animated: animatedMode,
+                    campaignSlug: 'HAVETHIS',
+                  })
+                }
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-teal-700 disabled:opacity-50"
               >
-                {(data?.templates || []).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+                <UploadCloud className="h-4 w-4" />
+                {busyAction === 'save_creative_to_drive'
+                  ? 'Uploading to Google Drive…'
+                  : 'Save Creative Directly to Google Drive'}
+              </button>
             </div>
-            <div>
-              <label className="block font-bold text-slate-600">Platform Placement &amp; Dimensions</label>
-              <select
-                value={previewPlacement}
-                onChange={(e) => setPreviewPlacement(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold"
-              >
-                {(data?.placements || []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label} — {p.width}×{p.height}px
-                  </option>
-                ))}
-              </select>
-            </div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <input
-                type="checkbox"
-                checked={showSafeZones}
-                onChange={(e) => setShowSafeZones(e.target.checked)}
-              />
-              Show Platform UI Safe-Zone Overlay
-            </label>
-            <div>
-              <label className="block font-bold text-slate-600">Headline Text</label>
-              <textarea
-                rows={3}
-                value={previewHeadline}
-                onChange={(e) => setPreviewHeadline(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 p-3"
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex items-center justify-center lg:col-span-7">
+              <object
+                type="image/svg+xml"
+                data={`/api/admin/ame/creative?template=${previewTemplate}&placement=${previewPlacement}&safeZones=${showSafeZones ? '1' : '0'}&animated=${animatedMode ? '1' : '0'}&headline=${encodeURIComponent(previewHeadline)}`}
+                aria-label="Babbal Exchange Branded Creative Preview"
+                className="max-h-[460px] w-auto rounded-2xl shadow-lg"
               />
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex items-center justify-center lg:col-span-7">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/admin/ame/creative?template=${previewTemplate}&placement=${previewPlacement}&safeZones=${showSafeZones ? '1' : '0'}&headline=${encodeURIComponent(previewHeadline)}`}
-              alt="Babbal Exchange Branded Creative Preview"
-              className="max-h-[460px] w-auto rounded-2xl shadow-lg"
-            />
-          </div>
+          {/* Multi-Provider Media Engine Status */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-xs">
+            <h3 className="text-sm font-extrabold text-[#0B1120]">
+              Multi-Provider AI Media Engine (Honest Availability &amp; Cost)
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {(data?.mediaProviders || []).map((mp) => (
+                <div key={mp.id} className="rounded-xl border border-slate-200 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-[#0B1120]">{mp.name}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        mp.status === 'active'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {mp.status === 'active' ? 'Active' : 'Not Configured'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">{mp.notes}</p>
+                  <p className="font-mono text-[10px] text-slate-500">
+                    Est. Cost: ${mp.estimatedCostPerAssetUsd.toFixed(2)}/asset
+                    {mp.requiredEnvVars.length ? ` · Requires: ${mp.requiredEnvVars.join(', ')}` : ' · Ready Now'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* SUBVIEW 4: GOOGLE DRIVE ASSET LIBRARY */}
+      {subView === 'drive' && (
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+                  <HardDrive className="h-5 w-5 text-[#0D9488]" /> Google Drive Primary Creative Library
+                </h3>
+                <p className="mt-0.5 text-slate-500">
+                  Target Folder ID: <code className="font-mono">{data?.googleDrive?.rootFolderId}</code> · Zero binary bloat on Vercel server.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href="/api/admin/ame/drive/connect"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1120] px-4 py-2 font-extrabold text-white hover:bg-slate-800"
+                >
+                  <HardDrive className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  {data?.googleDrive?.isConnected ? 'Reconnect Google Drive' : 'Connect Google Drive'}
+                </a>
+                <button
+                  type="button"
+                  disabled={busyAction !== null || !data?.googleDrive?.isConnected}
+                  onClick={() => runAction('bootstrap_drive_folders')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5733] px-4 py-2 font-extrabold text-white hover:bg-[#E64622] disabled:opacity-40"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" /> Bootstrap 10-Folder Library
+                </button>
+                <a
+                  href={data?.googleDrive?.rootFolderUrl || 'https://drive.google.com/drive/folders/1IYGHg9BSmcifjBVgp5XlurCHdVruFbTT'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Open Drive Folder <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
+              <strong>Google Cloud Redirect URI for Drive OAuth:</strong>{' '}
+              <code className="font-mono text-[#0B1120]">{data?.googleDrive?.redirectUri}</code>{' '}
+              (Add this URI to your Google Cloud OAuth Client &amp; enable Google Drive API in project `babbal-exchange`.)
+            </div>
+
+            {(data?.driveAssets || []).length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-slate-500">
+                No assets uploaded to Google Drive yet. Connect Google Drive, then click{' '}
+                <strong>Save Creative Directly to Google Drive</strong> inside the Creative Studio.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {(data?.driveAssets || []).map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3.5"
+                  >
+                    <div>
+                      <p className="font-mono font-bold text-[#0B1120]">{a.filename}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {a.asset_type} · {a.width && a.height ? `${a.width}×${a.height}px` : a.aspect_ratio} ·{' '}
+                        {(a.file_size_bytes / 1024).toFixed(1)} KB · Provider: {a.provider}
+                      </p>
+                    </div>
+                    <a
+                      href={a.web_view_link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 font-bold text-[#0D9488] hover:bg-teal-100"
+                    >
+                      Open in Drive <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* SUBVIEW 5: CAMPAIGNS, PERFORMANCE & LEARNING MEMORY */}
+      {subView === 'campaigns' && (
+        <div className="grid gap-6 lg:grid-cols-12 text-xs">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-6">
+            <h3 className="text-sm font-extrabold text-[#0B1120]">Active Brand Campaigns</h3>
+            <div className="space-y-3">
+              {(data?.campaigns || []).map((c) => (
+                <div key={c.id} className="rounded-xl border border-slate-200 p-4 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-[#0B1120]">{c.name}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                      {c.status}
+                    </span>
+                  </div>
+                  <p className="text-slate-600">{c.objective}</p>
+                  <p className="font-mono text-[10px] text-slate-500">
+                    Landing: {c.landing_path} · Audience: {c.audience_segment.replaceAll('_', ' ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-6">
+            <h3 className="text-sm font-extrabold text-[#0B1120]">
+              Controlled Marketing Experiments &amp; Learning Memory
+            </h3>
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={expHypothesis}
+                onChange={(e) => setExpHypothesis(e.target.value)}
+                placeholder="Hypothesis (e.g., Animated Motion SVG beats Static on Instagram saves)"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={expVariantA}
+                  onChange={(e) => setExpVariantA(e.target.value)}
+                  placeholder="Variant A (Control)"
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                />
+                <input
+                  type="text"
+                  value={expVariantB}
+                  onChange={(e) => setExpVariantB(e.target.value)}
+                  placeholder="Variant B (Test)"
+                  className="rounded-xl border border-slate-200 px-3 py-2"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={busyAction !== null || !expHypothesis || !expVariantA || !expVariantB}
+                onClick={() =>
+                  runAction('create_experiment', {
+                    hypothesis: expHypothesis,
+                    variantA: expVariantA,
+                    variantB: expVariantB,
+                    primaryKpi: 'website_sessions',
+                  })
+                }
+                className="rounded-xl bg-[#0B1120] px-4 py-2 font-extrabold text-white hover:bg-slate-800 disabled:opacity-40"
+              >
+                Launch Controlled Experiment
+              </button>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              {(data?.experiments || []).length === 0 ? (
+                <p className="text-slate-500">No experiments logged yet. Real post metrics populate automatically after live publications reach 24h/72h/7d/28d review windows.</p>
+              ) : (
+                (data?.experiments || []).map((ex) => (
+                  <div key={ex.id} className="rounded-xl bg-slate-50 p-3 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#0B1120]">{ex.hypothesis}</span>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                        {ex.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      A: {ex.variant_a} · B: {ex.variant_b}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
         </div>
       )}
 

@@ -1,8 +1,10 @@
 import { SocialPlatform } from '@/lib/social/manager';
 import { decryptSecret, encryptSecret } from '@/lib/social/meta';
 
+export type ConnectionPlatform = SocialPlatform | 'google_drive';
+
 export interface StoredSocialConnection {
-  platform: SocialPlatform;
+  platform: ConnectionPlatform;
   display_name: string;
   account_handle: string;
   external_account_id: string;
@@ -49,7 +51,7 @@ export async function listStoredSocialConnections(): Promise<StoredSocialConnect
   }
 }
 
-export async function getDecryptedSocialToken(platform: SocialPlatform): Promise<{
+export async function getDecryptedSocialToken(platform: ConnectionPlatform): Promise<{
   accountId: string;
   pageId: string | null;
   accessToken: string;
@@ -73,7 +75,7 @@ export async function getDecryptedSocialToken(platform: SocialPlatform): Promise
 }
 
 export async function upsertSocialConnection(params: {
-  platform: SocialPlatform;
+  platform: ConnectionPlatform;
   displayName: string;
   accountHandle: string;
   externalAccountId: string;
@@ -117,7 +119,7 @@ export async function upsertSocialConnection(params: {
   }
 }
 
-export async function disconnectSocialPlatform(platform: SocialPlatform): Promise<void> {
+export async function disconnectSocialPlatform(platform: ConnectionPlatform): Promise<void> {
   const cfg = getSupabaseServerConfig();
   if (!cfg) return;
   await fetch(`${cfg.url}/rest/v1/social_connections?platform=eq.${encodeURIComponent(platform)}`, {
