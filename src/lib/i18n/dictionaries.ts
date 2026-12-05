@@ -23,7 +23,7 @@ export const DICTIONARIES: Record<
 > = {
   en: {
     brand: 'Babbal Exchange',
-    tagline: 'Have Something. Need Something. Exchange Something.',
+    tagline: 'Have This. Need That. EXCHANGE it.',
     ctaList: 'List Something to Exchange',
     ctaExplore: 'Explore Exchanges',
     nav: {

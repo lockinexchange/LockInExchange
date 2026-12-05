@@ -124,7 +124,7 @@ export function AdminMarketingEngine() {
   const [previewPlacement, setPreviewPlacement] = useState<string>('instagram_square');
   const [showSafeZones, setShowSafeZones] = useState(true);
   const [previewHeadline, setPreviewHeadline] = useState(
-    'Have Something. Need Something. Exchange Something.'
+    'Have This. Need That. EXCHANGE it.'
   );
 
   async function loadAme() {

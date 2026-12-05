@@ -36,8 +36,8 @@ export interface BrandDesignSystem {
 export const BABBAL_BRAND_DESIGN_SYSTEM: BrandDesignSystem = {
   brandName: BRAND.name,
   officialDomain: BRAND.url,
-  tagline: 'Make Every Exchange Babbal.',
-  coreProposition: 'Have Something. Need Something. Exchange Something.',
+  tagline: 'Have This. Need That. EXCHANGE it.',
+  coreProposition: 'Have This. Need That. EXCHANGE it.',
   pointsSystem: {
     shortName: 'ExP',
     fullName: 'Exchange Points',

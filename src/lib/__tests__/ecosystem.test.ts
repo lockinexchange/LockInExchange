@@ -316,7 +316,7 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
       format: 'text',
       title: 'How cashless community exchange works',
       caption:
-        'Have Something. Need Something. Exchange Something. Babbal Exchange connects people and businesses for 100% cashless exchanges and Give Aways.',
+        'Have This. Need That. EXCHANGE it. Babbal Exchange connects people and businesses for 100% cashless exchanges and Give Aways.',
       hashtags: ['#BabbalExchange', '#CircularEconomy'],
       ugcConsentVerified: true,
     });

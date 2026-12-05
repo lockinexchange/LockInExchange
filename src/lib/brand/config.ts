@@ -12,8 +12,8 @@ export const BRAND = {
   shortName: 'Babbal',
   /** Standalone symbol letter */
   symbolLetter: 'B',
-  /** Core philosophy tagline */
-  tagline: 'Have Something. Need Something. Exchange Something.',
+  /** Core philosophy tagline (Main Slogan) */
+  tagline: 'Have This. Need That. EXCHANGE it.',
   /** Supporting Babbal brand line */
   subTagline:
     "Discover what others have, find what you need, and give useful things a new home. That's the Babbal way.",
@@ -48,6 +48,6 @@ export const BRAND = {
     '#EXChangeable',
     '#EXChangeableSchool',
     '#ExchangeNotBuy',
-    '#HaveSomethingNeedSomething',
+    '#HaveThisNeedThat',
   ],
 } as const;

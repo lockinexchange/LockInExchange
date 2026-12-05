@@ -9,11 +9,11 @@ export function Footer() {
         <div>
           <BrandLogo variant="horizontal" theme="dark" />
           <p className="mt-4 font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
-            MAKE EVERY EXCHANGE BABBAL.
+            {BRAND.tagline}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
-            {BRAND.tagline} An exchange-first community ecosystem rooted in Nepal and built for the
-            world.
+            Make Every Exchange Babbal. An exchange-first community ecosystem rooted in Nepal and
+            built for the world.
           </p>
         </div>
 

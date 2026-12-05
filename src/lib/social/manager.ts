@@ -118,7 +118,7 @@ export const INITIAL_SOCIAL_POSTS: SocialPostItem[] = [
     platforms: ['instagram', 'facebook'],
     contentType: 'carousel',
     caption:
-      'Have something sitting unused at home? Someone in your city might have exactly what you need. List in 60 seconds without an account.',
+      'Have This. Need That. EXCHANGE it. Someone in your city might have exactly what you need — list in 60 seconds without an account.',
     hashtags: ['#LockInExchange', '#ExchangeNotBuy', '#HaveSomethingNeedSomething'],
     status: 'pending_approval',
     ugcConsentVerified: true,

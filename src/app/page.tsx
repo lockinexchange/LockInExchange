@@ -91,8 +91,8 @@ export default function HomePage() {
           </div>
 
           <h1 className="font-display mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight leading-[1.08] sm:text-5xl lg:text-6xl">
-            Have Something. Need Something.{' '}
-            <span className="text-[#FF5733]">Exchange Something.</span>
+            Have This. Need That.{' '}
+            <span className="text-[#FF5733]">EXCHANGE it.</span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-lg">

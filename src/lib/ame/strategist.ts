@@ -14,7 +14,7 @@ export interface PublicPageSnapshot {
 }
 
 const PUBLIC_DISCOVERY_PAGES: Array<{ path: string; title: string; summary: string }> = [
-  { path: '/', title: 'Babbal Exchange Homepage', summary: 'Have Something. Need Something. Exchange Something. Cashless Exchange and Give Away ecosystem.' },
+  { path: '/', title: 'Babbal Exchange Homepage', summary: 'Have This. Need That. EXCHANGE it. Cashless Exchange and Give Away ecosystem.' },
   { path: '/how-it-works', title: 'How Babbal Exchange Works', summary: 'Four simple steps: list in 60 seconds, discover via Babbal Match, chat privately with SHARE MY INFO, dual-confirm to earn ExP.' },
   { path: '/nearby', title: 'Find Nearby Exchanges Map', summary: 'Privacy-first interactive map with Exchange and Give Away pins using approximate neighborhood zones.' },
   { path: '/nepal/exchanges', title: 'Nepal Exchange Catalog', summary: 'Regional cashless exchange discovery across Kathmandu, Lalitpur, Pokhara and Nepal.' },
@@ -114,8 +114,8 @@ function adaptForPlatform(
       format: 'carousel',
       aspectRatio: '4:5',
       templateId: topic.pillar === 'exchange_giveaway_stories' ? 'giveaway_spotlight' : 'aeo_qa_card',
-      caption: `${baseQuestion}\n\nHave Something. Need Something. Exchange Something. — or pass useful items forward through Give Away with zero cash involved.\n\nSave this post and explore live exchanges at babbalexchange.com.`,
-      hashtags: ['#BabbalExchange', '#MakeEveryExchangeBabbal', '#GiveAway', '#CircularLiving'],
+      caption: `${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — or pass useful items forward through Give Away with zero cash involved.\n\nSave this post and explore live exchanges at babbalexchange.com.`,
+      hashtags: ['#BabbalExchange', '#HaveThisNeedThat', '#GiveAway', '#CircularLiving'],
       cta: 'Swipe & Explore Babbal Exchange',
     };
   }
