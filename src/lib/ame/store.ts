@@ -150,6 +150,17 @@ export async function upsertCalendarPlan(items: PlannedCalendarItem[]) {
   return { plannedItems: inserted };
 }
 
+export async function updateAmeCalendarItem(id: string, patch: Record<string, unknown>) {
+  const res = await sbFetch(`ame_content_calendar?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+  });
+  if (!res?.ok) throw new Error('Failed to update AME calendar item.');
+  const rows = await res.json();
+  return rows[0] || null;
+}
+
 export async function logAmeAgent(
   agentName: string,
   action: string,

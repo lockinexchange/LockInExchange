@@ -175,38 +175,119 @@ export default function HomePage() {
       {/* 2B. NEARBY EXCHANGE DISCOVERY PREVIEW */}
       <HomepageNearbySection />
 
-      {/* 3. FEATURED EXCHANGE LISTINGS (E-Commerce Grade, Zero Price) */}
+      {/* 3. FEATURED EXCHANGE LISTINGS OR EDITORIAL LAUNCH SHOWCASE (Zero Dummy Data) */}
       <section className="mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
-              LIVE EXCHANGE CATALOG
-            </span>
-            <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
-              Featured Exchange Listings
-            </h2>
-          </div>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/matches"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#0D9488] hover:underline"
-            >
-              Your Potential Matches →
-            </Link>
-            <Link
-              href="/explore"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#0B1120] hover:underline"
-            >
-              All Listings →
-            </Link>
-          </div>
-        </div>
+        {exchangeListings.length > 0 ? (
+          <>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
+                  LIVE EXCHANGE CATALOG
+                </span>
+                <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+                  Featured Exchange Listings
+                </h2>
+              </div>
+              <div className="flex items-center gap-5">
+                <Link
+                  href="/matches"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#0D9488] hover:underline"
+                >
+                  Your Potential Matches →
+                </Link>
+                <Link
+                  href="/explore"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#0B1120] hover:underline"
+                >
+                  All Listings →
+                </Link>
+              </div>
+            </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {exchangeListings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {exchangeListings.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="space-y-8">
+            <div className="text-center max-w-2xl mx-auto">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
+                TWO WAYS TO PARTICIPATE · 100% CASHLESS
+              </span>
+              <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#0B1120] sm:text-3xl">
+                Choose Exchange or Give Away — Start the First Wave.
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Babbal Exchange is live and opening to our founding community. Every listing you see here
+                comes from real people—never placeholder items.
+              </p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E2DC] bg-white p-8 shadow-sm">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5733]/10 px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-widest text-[#FF5733]">
+                    EXCHANGE · MUTUAL VALUE
+                  </span>
+                  <h3 className="font-display mt-4 text-2xl font-extrabold text-[#0B1120]">
+                    Have Something Useful? Exchange It for What You Need.
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    List electronics, bikes, books, furniture, creative skills, or business equipment
+                    with zero asking prices. Our Babbal Match engine surfaces reciprocal opportunities
+                    automatically.
+                  </p>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    href="/list"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#FF5733] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#E64622]"
+                  >
+                    Post First Exchange <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/explore"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Browse Catalog
+                  </Link>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-3xl border border-[#0D9488]/25 bg-[#063B37] p-8 text-white shadow-sm">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-widest text-[#14B8A6]">
+                    <Gift className="h-3.5 w-3.5" /> GIVE AWAY · FREE
+                  </span>
+                  <h3 className="font-display mt-4 text-2xl font-extrabold">
+                    Good Things Deserve Another Life.
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-teal-100/90">
+                    Not everything needs something in return. Offer useful items freely to neighbours,
+                    students, and schools who can put them to work—and earn non-monetary ExP upon
+                    confirmed handover.
+                  </p>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    href="/list"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#14B8A6] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#0B1120] transition hover:bg-teal-300"
+                  >
+                    Give Something Away <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/nepal/give-away"
+                    className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20"
+                  >
+                    Explore Give Aways
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* 4. GIVE AWAY SECTION — GOOD THINGS DESERVE ANOTHER LIFE */}

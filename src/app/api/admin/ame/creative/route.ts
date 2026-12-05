@@ -9,6 +9,8 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const templateId = (sp.get('template') || 'editorial_card') as CreativeTemplateId;
   const aspectRatio = (sp.get('ratio') || '1:1') as CreativeAspectRatio;
+  const placementId = sp.get('placement') || undefined;
+  const showSafeZones = sp.get('safeZones') === '1';
   const pillar = sp.get('pillar') || 'Circular Exchange';
   const headline =
     sp.get('headline') || 'Have Something. Need Something. Exchange Something.';
@@ -20,10 +22,12 @@ export async function GET(req: NextRequest) {
   const svg = renderBrandedCreativeSvg({
     templateId,
     aspectRatio,
+    placementId,
     pillarLabel: pillar,
     headline,
     subtext,
     cta,
+    showSafeZones,
   });
 
   return new NextResponse(svg, {

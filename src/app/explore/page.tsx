@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Bookmark,
   LayoutGrid,
@@ -212,11 +213,31 @@ export default function ExplorePage() {
           ))}
         </div>
       ) : visibleListings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-2">
-          <p className="text-sm font-bold text-slate-800">No matching listings found.</p>
-          <p className="text-xs text-slate-500">
-            Try clearing your filters or list what you have so reciprocal matches can find you.
+        <div className="rounded-3xl border border-[#E5E2DC] bg-white p-12 text-center shadow-sm space-y-4">
+          <span className="inline-flex rounded-full bg-[#0D9488]/10 px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-widest text-[#0D9488]">
+            FRESH COMMUNITY CATALOG
+          </span>
+          <h2 className="font-display text-xl font-extrabold text-[#0B1120]">
+            Be Among the First to List in This Category
+          </h2>
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600">
+            No matching community listings yet—we never fill the catalog with placeholder items.
+            Post what you have for Exchange or Give Away in under 60 seconds, with or without an account.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/list"
+              className="rounded-xl bg-[#FF5733] px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm hover:bg-[#E64622]"
+            >
+              Offer What I Have
+            </Link>
+            <Link
+              href="/nearby"
+              className="rounded-xl border border-slate-200 px-6 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Explore Nearby Map
+            </Link>
+          </div>
         </div>
       ) : (
         <div

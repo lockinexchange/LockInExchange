@@ -438,41 +438,45 @@ const SEED_EVENTS: ExChangeableEvent[] = [
   },
 ];
 
+const IS_TEST_ENV = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+
 class LockInExchangeStore {
-  listings: Listing[] = [...SEED_LISTINGS];
+  listings: Listing[] = IS_TEST_ENV ? [...SEED_LISTINGS] : [];
   guestTokens: GuestTokenRecord[] = [];
   proposals: ExchangeProposal[] = [];
   giveawayRequests: GiveawayRequest[] = [];
   intentionSwitchHistory: IntentionSwitchRecord[] = [];
   messages: ChatMessage[] = [];
   contactShareAudits: ContactShareAudit[] = [];
-  exLedger: ExLedgerEntry[] = [
-    {
-      id: 'led-1',
-      userId: 'usr-aarav',
-      delta: 100,
-      activityType: 'exchange_completed',
-      referenceId: 'seed-ex-1',
-      reason: 'Completed verified exchange',
-      status: 'posted',
-      createdAt: '2026-11-25T10:00:00Z',
-    },
-    {
-      id: 'led-2',
-      userId: 'usr-aarav',
-      delta: 50,
-      activityType: 'event_participation',
-      referenceId: 'evt-1',
-      reason: 'EX Changeable Kathmandu early volunteer',
-      status: 'posted',
-      createdAt: '2026-11-26T10:00:00Z',
-    },
-  ];
-  communities: CommunitySpace[] = [...SEED_COMMUNITIES];
-  events: ExChangeableEvent[] = [...SEED_EVENTS];
+  exLedger: ExLedgerEntry[] = IS_TEST_ENV
+    ? [
+        {
+          id: 'led-1',
+          userId: 'usr-aarav',
+          delta: 100,
+          activityType: 'exchange_completed',
+          referenceId: 'seed-ex-1',
+          reason: 'Completed verified exchange',
+          status: 'posted',
+          createdAt: '2026-11-25T10:00:00Z',
+        },
+        {
+          id: 'led-2',
+          userId: 'usr-aarav',
+          delta: 50,
+          activityType: 'event_participation',
+          referenceId: 'evt-1',
+          reason: 'EX Changeable Kathmandu early volunteer',
+          status: 'posted',
+          createdAt: '2026-11-26T10:00:00Z',
+        },
+      ]
+    : [];
+  communities: CommunitySpace[] = IS_TEST_ENV ? [...SEED_COMMUNITIES] : [];
+  events: ExChangeableEvent[] = IS_TEST_ENV ? [...SEED_EVENTS] : [];
   notifications: NotificationItem[] = [];
   auditLogs: AuditLogEntry[] = [];
-  foundingExchangersCount = 342;
+  foundingExchangersCount = IS_TEST_ENV ? 342 : 0;
 
   createGuestListing(
     listingInput: Omit<Listing, 'id' | 'ownerId' | 'isGuestListing' | 'viewCount' | 'createdAt' | 'status'>,

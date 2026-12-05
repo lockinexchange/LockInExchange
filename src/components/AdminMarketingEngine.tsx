@@ -17,7 +17,11 @@ import {
   Wand2,
 } from 'lucide-react';
 import { SocialPlatform } from '@/lib/social/manager';
-import { CreativeAspectRatio, CreativeTemplateId, CreativeTemplateSpec } from '@/lib/ame/creative-templates';
+import {
+  CreativeTemplateId,
+  CreativeTemplateSpec,
+  PlatformPlacementSpec,
+} from '@/lib/ame/creative-templates';
 import { BrandDesignSystem } from '@/lib/ame/brand-intelligence';
 
 type SubView = 'dashboard' | 'brand' | 'creative' | 'capabilities';
@@ -88,6 +92,7 @@ interface AmeStateResponse {
   }>;
   brandSystem: BrandDesignSystem;
   templates: CreativeTemplateSpec[];
+  placements?: PlatformPlacementSpec[];
   providers: {
     directOfficial: { available: boolean; label: string };
     postiz: { available: boolean; label: string };
@@ -116,7 +121,8 @@ export function AdminMarketingEngine() {
 
   // Creative Studio preview state
   const [previewTemplate, setPreviewTemplate] = useState<CreativeTemplateId>('editorial_card');
-  const [previewRatio, setPreviewRatio] = useState<CreativeAspectRatio>('1:1');
+  const [previewPlacement, setPreviewPlacement] = useState<string>('instagram_square');
+  const [showSafeZones, setShowSafeZones] = useState(true);
   const [previewHeadline, setPreviewHeadline] = useState(
     'Have Something. Need Something. Exchange Something.'
   );
@@ -497,14 +503,36 @@ export function AdminMarketingEngine() {
                         Scheduled: <strong>{new Date(item.scheduled_for).toLocaleString()}</strong> ·
                         Pillar: {item.pillar.replaceAll('_', ' ')}
                       </span>
-                      <a
-                        href={`/api/admin/ame/creative?template=${item.template_id}&ratio=${item.aspect_ratio}&pillar=${encodeURIComponent(item.pillar.replaceAll('_', ' '))}&headline=${encodeURIComponent(item.title)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-bold text-[#FF5733] hover:underline"
-                      >
-                        Preview Branded Creative →
-                      </a>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <a
+                          href={`/api/admin/ame/creative?template=${item.template_id}&ratio=${item.aspect_ratio}&pillar=${encodeURIComponent(item.pillar.replaceAll('_', ' '))}&headline=${encodeURIComponent(item.title)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-[#0D9488] hover:underline"
+                        >
+                          Preview Creative
+                        </a>
+                        {['READY', 'SCHEDULED', 'RETRY_PENDING'].includes(item.status) && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={() => runAction('publish_calendar_item', { itemId: item.id })}
+                              className="rounded-lg bg-[#0B1120] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-slate-800"
+                            >
+                              Publish Now
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={() => runAction('cancel_calendar_item', { itemId: item.id })}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -595,24 +623,27 @@ export function AdminMarketingEngine() {
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-600">Aspect Ratio</label>
-              <div className="mt-1 flex gap-2">
-                {(['1:1', '4:5', '9:16', '16:9'] as CreativeAspectRatio[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setPreviewRatio(r)}
-                    className={`rounded-lg px-3 py-1.5 font-mono font-bold ${
-                      previewRatio === r
-                        ? 'bg-[#0B1120] text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {r}
-                  </button>
+              <label className="block font-bold text-slate-600">Platform Placement &amp; Dimensions</label>
+              <select
+                value={previewPlacement}
+                onChange={(e) => setPreviewPlacement(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold"
+              >
+                {(data?.placements || []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} — {p.width}×{p.height}px
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={showSafeZones}
+                onChange={(e) => setShowSafeZones(e.target.checked)}
+              />
+              Show Platform UI Safe-Zone Overlay
+            </label>
             <div>
               <label className="block font-bold text-slate-600">Headline Text</label>
               <textarea
@@ -627,7 +658,7 @@ export function AdminMarketingEngine() {
           <div className="rounded-2xl border border-slate-200 bg-slate-100 p-6 flex items-center justify-center lg:col-span-7">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`/api/admin/ame/creative?template=${previewTemplate}&ratio=${previewRatio}&headline=${encodeURIComponent(previewHeadline)}`}
+              src={`/api/admin/ame/creative?template=${previewTemplate}&placement=${previewPlacement}&safeZones=${showSafeZones ? '1' : '0'}&headline=${encodeURIComponent(previewHeadline)}`}
               alt="Babbal Exchange Branded Creative Preview"
               className="max-h-[460px] w-auto rounded-2xl shadow-lg"
             />
