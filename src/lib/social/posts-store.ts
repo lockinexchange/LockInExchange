@@ -264,6 +264,42 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
       } catch (err) {
         errors.push(`instagram: ${err instanceof Error ? err.message : 'Publish failed'}`);
       }
+    } else if (platform === 'linkedin') {
+      const tokenData = await getDecryptedSocialToken('linkedin');
+      if (!tokenData) {
+        errors.push('linkedin: Account not connected. Click "Connect LinkedIn" in Admin.');
+        continue;
+      }
+      try {
+        const liRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokenData.accessToken}`,
+            'Content-Type': 'application/json',
+            'X-Restli-Protocol-Version': '2.0.0',
+          },
+          body: JSON.stringify({
+            author: tokenData.accountId,
+            lifecycleState: 'PUBLISHED',
+            specificContent: {
+              'com.linkedin.ugc.ShareContent': {
+                shareCommentary: { text: fullCaption },
+                shareMediaCategory: 'NONE',
+              },
+            },
+            visibility: {
+              'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
+            },
+          }),
+        });
+        const liData = await liRes.json().catch(() => ({}));
+        if (!liRes.ok) {
+          throw new Error(liData.message || `LinkedIn API error (${liRes.status})`);
+        }
+        publishedIds.linkedin = liData.id || liRes.headers.get('x-restli-id') || 'published';
+      } catch (err) {
+        errors.push(`linkedin: ${err instanceof Error ? err.message : 'Publish failed'}`);
+      }
     } else {
       errors.push(`${platform}: Official OAuth connection required before live publishing.`);
     }

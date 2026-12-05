@@ -730,6 +730,13 @@ export default function AdminDashboardPage() {
                   <Share2 className="h-3.5 w-3.5 text-white" />
                   Connect TikTok (Login Kit)
                 </a>
+                <a
+                  href="/api/social/linkedin/connect"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0A66C2] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#004182]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-white" />
+                  Connect LinkedIn
+                </a>
                 {accounts.some(
                   (a) => (a.platform === 'facebook' || a.platform === 'instagram') && a.connectionStatus === 'connected'
                 ) && (
