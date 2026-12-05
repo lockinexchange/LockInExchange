@@ -9,15 +9,24 @@ import {
   listRecentMetaWebhookEvents,
   listStoredSocialConnections,
 } from '@/lib/social/connections-store';
-import { getSocialPostsStore, publishSocialPostLive } from '@/lib/social/posts-store';
+import {
+  createSocialPostAsync,
+  deleteSocialPostAsync,
+  listSocialPostsAsync,
+  publishSocialPostLive,
+  updateSocialPostStatusAsync,
+} from '@/lib/social/posts-store';
 import { getMetaConfig } from '@/lib/social/meta';
 import { hasPermission } from '@/lib/auth/rbac';
 import { AdminRole } from '@/lib/types';
 
 export async function GET() {
-  const baseAccounts = getSocialAccountStatuses();
-  const storedConnections = await listStoredSocialConnections();
-  const webhookEvents = await listRecentMetaWebhookEvents(8);
+  const [baseAccounts, storedConnections, webhookEvents, posts] = await Promise.all([
+    Promise.resolve(getSocialAccountStatuses()),
+    listStoredSocialConnections(),
+    listRecentMetaWebhookEvents(8),
+    listSocialPostsAsync(),
+  ]);
   const metaCfg = getMetaConfig();
 
   const accounts = baseAccounts.map((acc) => {
@@ -35,7 +44,7 @@ export async function GET() {
 
   return NextResponse.json({
     accounts,
-    posts: getSocialPostsStore(),
+    posts,
     meta: {
       isConfigured: metaCfg.isConfigured,
       redirectUri: metaCfg.redirectUri,
@@ -74,23 +83,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const newPost: SocialPostItem = {
-    id: `sp-${Date.now()}`,
+  const post = await createSocialPostAsync({
     platforms: body.platforms,
     contentType: body.contentType || 'image',
     caption: body.caption,
     hashtags: body.hashtags || ['#BabbalExchange'],
     mediaUrl: body.mediaUrl?.trim() || undefined,
-    hasMedia: Boolean(body.mediaUrl?.trim()) || (body.hasMedia ?? true),
-    status: body.scheduledFor ? 'scheduled' : 'pending_approval',
-    ugcConsentVerified: Boolean(body.ugcConsentVerified),
     scheduledFor: body.scheduledFor,
+    ugcConsentVerified: Boolean(body.ugcConsentVerified),
     createdBy: role,
-    createdAt: new Date().toISOString(),
-  };
+  });
 
-  getSocialPostsStore().unshift(newPost);
-  return NextResponse.json({ post: newPost }, { status: 201 });
+  return NextResponse.json({ post }, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -106,14 +110,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: `Role "${role}" is not authorized.` }, { status: 403 });
   }
 
-  const socialPosts = getSocialPostsStore();
-  const post = socialPosts.find((p) => p.id === body.postId);
+  const allPosts = await listSocialPostsAsync();
+  const post = allPosts.find((p) => p.id === body.postId);
   if (!post) {
     return NextResponse.json({ error: 'Post not found' }, { status: 404 });
-  }
-
-  if (body.scheduledFor !== undefined) {
-    post.scheduledFor = body.scheduledFor;
   }
 
   if (body.nextStatus === 'published') {
@@ -130,11 +130,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ post, publishedIds: result.publishedIds });
   }
 
-  post.status = body.nextStatus;
-  if (body.nextStatus === 'approved') {
-    post.approvedBy = role;
-  }
-  return NextResponse.json({ post });
+  const updated = await updateSocialPostStatusAsync(body.postId, body.nextStatus, body.scheduledFor);
+  return NextResponse.json({ post: updated || post });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -142,11 +139,9 @@ export async function DELETE(req: NextRequest) {
   if (!id) {
     return NextResponse.json({ error: 'Post id is required.' }, { status: 400 });
   }
-  const socialPosts = getSocialPostsStore();
-  const idx = socialPosts.findIndex((p) => p.id === id);
-  if (idx === -1) {
+  const ok = await deleteSocialPostAsync(id);
+  if (!ok) {
     return NextResponse.json({ error: 'Post not found.' }, { status: 404 });
   }
-  socialPosts.splice(idx, 1);
   return NextResponse.json({ ok: true });
 }

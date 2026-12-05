@@ -723,6 +723,13 @@ export default function AdminDashboardPage() {
                   <Share2 className="h-3.5 w-3.5 text-[#14B8A6]" />
                   Connect Facebook &amp; Instagram (Meta OAuth)
                 </a>
+                <a
+                  href="/api/social/tiktok/connect"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5733] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#E64622]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-white" />
+                  Connect TikTok (Login Kit)
+                </a>
                 {accounts.some(
                   (a) => (a.platform === 'facebook' || a.platform === 'instagram') && a.connectionStatus === 'connected'
                 ) && (

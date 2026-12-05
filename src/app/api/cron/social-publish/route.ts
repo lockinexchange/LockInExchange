@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
-import { getSocialPostsStore, publishSocialPostLive } from '@/lib/social/posts-store';
+import { listSocialPostsAsync, publishSocialPostLive } from '@/lib/social/posts-store';
 
-/**
- * Scheduled Social Post Auto-Publisher (Vercel Cron or Manual Admin Trigger).
- * Finds posts with status === 'scheduled' whose scheduledFor <= now and publishes them.
- */
 export async function GET(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = req.headers.get('authorization');
@@ -17,7 +13,8 @@ export async function GET(req: NextRequest) {
   }
 
   const now = Date.now();
-  const duePosts = getSocialPostsStore().filter(
+  const allPosts = await listSocialPostsAsync();
+  const duePosts = allPosts.filter(
     (p) => p.status === 'scheduled' && p.scheduledFor && new Date(p.scheduledFor).getTime() <= now
   );
 
