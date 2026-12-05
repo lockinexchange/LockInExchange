@@ -300,6 +300,111 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
       } catch (err) {
         errors.push(`linkedin: ${err instanceof Error ? err.message : 'Publish failed'}`);
       }
+    } else if (platform === 'youtube') {
+      const tokenData = await getDecryptedSocialToken('youtube');
+      if (!tokenData) {
+        errors.push('youtube: Account not connected. Click "Connect YouTube (Shorts)" in Admin.');
+        continue;
+      }
+      if (!post.mediaUrl) {
+        errors.push('youtube: Provide a public MP4/MOV video URL in the Media URL field to upload a YouTube Short.');
+        continue;
+      }
+      try {
+        let accessToken = tokenData.accessToken;
+        let refreshToken: string | null = null;
+        try {
+          const parsed = JSON.parse(tokenData.accessToken) as {
+            access_token?: string;
+            refresh_token?: string | null;
+          };
+          if (parsed.access_token) accessToken = parsed.access_token;
+          refreshToken = parsed.refresh_token || null;
+        } catch {
+          // legacy raw token
+        }
+
+        // Refresh Google access token if refresh_token is available
+        if (refreshToken && process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET) {
+          const refRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: process.env.YOUTUBE_CLIENT_ID.trim(),
+              client_secret: process.env.YOUTUBE_CLIENT_SECRET.trim(),
+              refresh_token: refreshToken,
+              grant_type: 'refresh_token',
+            }),
+          });
+          const refData = await refRes.json().catch(() => ({}));
+          if (refRes.ok && refData.access_token) {
+            accessToken = refData.access_token;
+          }
+        }
+
+        const videoRes = await fetch(post.mediaUrl);
+        if (!videoRes.ok) {
+          throw new Error(`Could not fetch video from Media URL (${videoRes.status}).`);
+        }
+        const videoBytes = await videoRes.arrayBuffer();
+        const contentType = videoRes.headers.get('content-type') || 'video/mp4';
+
+        const baseTitle = post.caption.split('\n')[0].slice(0, 88).trim() || 'Babbal Exchange';
+        const title = baseTitle.toLowerCase().includes('#shorts')
+          ? baseTitle
+          : `${baseTitle} #Shorts`;
+        const description = fullCaption.toLowerCase().includes('#shorts')
+          ? fullCaption
+          : `${fullCaption}\n\n#Shorts`;
+
+        // Step 1: Initiate resumable YouTube Data API v3 upload
+        const initRes = await fetch(
+          'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Length': String(videoBytes.byteLength),
+              'X-Upload-Content-Type': contentType,
+            },
+            body: JSON.stringify({
+              snippet: {
+                title,
+                description,
+                categoryId: '22', // People & Blogs
+              },
+              status: {
+                privacyStatus: 'public',
+                selfDeclaredMadeForKids: false,
+              },
+            }),
+          }
+        );
+
+        const uploadUrl = initRes.headers.get('location');
+        if (!initRes.ok || !uploadUrl) {
+          const errJson = await initRes.json().catch(() => ({}));
+          throw new Error(errJson?.error?.message || `YouTube upload init failed (${initRes.status})`);
+        }
+
+        // Step 2: Upload video bytes
+        const upRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': contentType,
+            'Content-Length': String(videoBytes.byteLength),
+          },
+          body: videoBytes,
+        });
+        const upData = await upRes.json().catch(() => ({}));
+        if (!upRes.ok || !upData.id) {
+          throw new Error(upData?.error?.message || `YouTube video upload failed (${upRes.status})`);
+        }
+        publishedIds.youtube = `https://youtube.com/shorts/${upData.id}`;
+      } catch (err) {
+        errors.push(`youtube: ${err instanceof Error ? err.message : 'Upload failed'}`);
+      }
     } else {
       errors.push(`${platform}: Official OAuth connection required before live publishing.`);
     }

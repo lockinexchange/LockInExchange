@@ -737,6 +737,13 @@ export default function AdminDashboardPage() {
                   <Share2 className="h-3.5 w-3.5 text-white" />
                   Connect LinkedIn
                 </a>
+                <a
+                  href="/api/social/youtube/connect"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#DC2626] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#B91C1C]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-white" />
+                  Connect YouTube (Shorts)
+                </a>
                 {accounts.some(
                   (a) => (a.platform === 'facebook' || a.platform === 'instagram') && a.connectionStatus === 'connected'
                 ) && (
