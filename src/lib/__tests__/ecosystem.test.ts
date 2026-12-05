@@ -17,6 +17,9 @@ import {
   encryptSecret,
   verifyMetaWebhookSignature,
 } from '@/lib/social/meta';
+import { runAutonomousQaChecks } from '@/lib/ame/quality-safety';
+import { generateRolling30DayPlan } from '@/lib/ame/strategist';
+import { renderBrandedCreativeSvg } from '@/lib/ame/creative-templates';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -292,5 +295,55 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(verifyMetaWebhookSignature(payload, validSig, appSecret)).toBe(true);
     expect(verifyMetaWebhookSignature(payload + 'tampered', validSig, appSecret)).toBe(false);
     expect(verifyMetaWebhookSignature(payload, null, appSecret)).toBe(false);
+  });
+
+  it('validates AME autonomous QA rules, generates 30-day UTM-tracked calendars, and renders branded SVGs', () => {
+    // 1. QA blocks monetary pricing, deprecated branding, and PII
+    const badCash = runAutonomousQaChecks({
+      platform: 'facebook',
+      format: 'image',
+      title: 'Sell for $50 on Lock In Exchange',
+      caption: 'Contact me at test@example.com for a cash top-up on your bike!',
+      hashtags: ['#EXs'],
+      ugcConsentVerified: true,
+    });
+    expect(badCash.passed).toBe(false);
+    expect(badCash.issues.length).toBeGreaterThanOrEqual(3);
+
+    // 2. QA passes compliant Babbal Exchange content
+    const goodPost = runAutonomousQaChecks({
+      platform: 'linkedin',
+      format: 'text',
+      title: 'How cashless community exchange works',
+      caption:
+        'Have Something. Need Something. Exchange Something. Babbal Exchange connects people and businesses for 100% cashless exchanges and Give Aways.',
+      hashtags: ['#BabbalExchange', '#CircularEconomy'],
+      ugcConsentVerified: true,
+    });
+    expect(goodPost.passed).toBe(true);
+    expect(goodPost.recommendedStatus).toBe('READY');
+
+    // 3. 30-day conservative strategist generates unique idempotent UTM-tracked posts
+    const plan = generateRolling30DayPlan({
+      platforms: ['instagram', 'facebook', 'linkedin'],
+      weeklyFrequency: { instagram: 3, facebook: 3, linkedin: 3 },
+    });
+    expect(plan.length).toBe(36);
+    const uniqueKeys = new Set(plan.map((p) => p.idempotencyKey));
+    expect(uniqueKeys.size).toBe(36);
+    expect(plan.every((p) => p.destinationUrl.includes('utm_medium=social'))).toBe(true);
+
+    // 4. Deterministic SVG creative template renders exact dimensions & brand colors
+    const svg = renderBrandedCreativeSvg({
+      templateId: 'editorial_card',
+      aspectRatio: '4:5',
+      pillarLabel: 'Circular Exchange',
+      headline: 'Make Every Exchange Babbal.',
+      subtext: 'Zero asking prices. Zero cash top-ups.',
+      cta: 'Explore Nearby Exchanges',
+    });
+    expect(svg).toContain('width="1080" height="1350"');
+    expect(svg).toContain('#FF5733');
+    expect(svg).toContain('#14B8A6');
   });
 });

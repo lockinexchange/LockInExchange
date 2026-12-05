@@ -34,8 +34,9 @@ import { ConnectedSocialAccount, SocialPlatform, SocialPostItem } from '@/lib/so
 import { VaultStatus, VaultSubmission } from '@/lib/vault/state-machine';
 import { SchoolApplication, SchoolAppStatus } from '@/lib/schools/types';
 import { BRAND } from '@/lib/brand/config';
+import { AdminMarketingEngine } from '@/components/AdminMarketingEngine';
 
-type AdminTab = 'overview' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
+type AdminTab = 'overview' | 'ame' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
 
 interface AdminUser {
   id: string;
@@ -458,6 +459,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 text-xs font-bold">
         {[
           { id: 'overview', label: 'Overview & Performance' },
+          { id: 'ame', label: 'Marketing Engine (AME)' },
           { id: 'listings', label: `Listings & Regions (${overview?.metrics.totalListings ?? 0})` },
           { id: 'social', label: `Social Media & Scheduler (${posts.length})` },
           { id: 'vault', label: `Exchange Vault (${vaultItems.length})` },
@@ -611,6 +613,9 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      {/* 1B. AUTONOMOUS MARKETING ENGINE (AME) */}
+      {tab === 'ame' && <AdminMarketingEngine />}
 
       {/* 2. LISTINGS & MODERATION */}
       {tab === 'listings' && (

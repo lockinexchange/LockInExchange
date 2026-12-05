@@ -1,0 +1,105 @@
+# Babbal Autonomous Marketing Engine (AME) — Self-Hosted VPS Deployment Pack
+# Deploy on your existing Linux VPS with Docker Compose:
+#   cp .env.vps.example .env && docker compose up -d
+# Internal ports (Postgres, Redis) are NEVER exposed publicly.
+
+services:
+  ame-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${AME_PG_USER:-ame_admin}
+      POSTGRES_PASSWORD: ${AME_PG_PASSWORD:?Set AME_PG_PASSWORD}
+      POSTGRES_DB: ${AME_PG_DB:-postiz_n8n}
+    volumes:
+      - ame_pg_data:/var/lib/postgresql/data
+    networks:
+      - ame_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+
+  ame-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - ame_redis_data:/data
+    networks:
+      - ame_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 300M
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    depends_on:
+      - ame-postgres
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: ame-postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${AME_PG_DB:-postiz_n8n}
+      DB_POSTGRESDB_USER: ${AME_PG_USER:-ame_admin}
+      DB_POSTGRESDB_PASSWORD: ${AME_PG_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+      N8N_HOST: ${N8N_DOMAIN:-n8n.babbalexchange.com}
+      WEBHOOK_URL: https://${N8N_DOMAIN:-n8n.babbalexchange.com}/
+      GENERIC_TIMEZONE: Asia/Kathmandu
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - ame_n8n_data:/home/node/.n8n
+    networks:
+      - ame_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:latest
+    restart: unless-stopped
+    depends_on:
+      - ame-postgres
+      - ame-redis
+    environment:
+      MAIN_URL: https://${POSTIZ_DOMAIN:-social.babbalexchange.com}
+      FRONTEND_URL: https://${POSTIZ_DOMAIN:-social.babbalexchange.com}
+      NEXT_PUBLIC_BACKEND_URL: https://${POSTIZ_DOMAIN:-social.babbalexchange.com}/api
+      JWT_SECRET: ${POSTIZ_JWT_SECRET:?Set POSTIZ_JWT_SECRET}
+      DATABASE_URL: postgresql://${AME_PG_USER:-ame_admin}:${AME_PG_PASSWORD}@ame-postgres:5432/${AME_PG_DB:-postiz_n8n}
+      REDIS_URL: redis://ame-redis:6379
+      IS_GENERAL: "true"
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ame_postiz_uploads:/uploads
+    networks:
+      - ame_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+networks:
+  ame_internal:
+    driver: bridge
+
+volumes:
+  ame_pg_data:
+  ame_redis_data:
+  ame_n8n_data:
+  ame_postiz_uploads:
