@@ -11,6 +11,13 @@ import { canTransitionVaultStatus, isPhysicallyInVault } from '@/lib/vault/state
 import { computeExchangeMatches } from '@/lib/matching/engine';
 import { GLOBAL_COUNTRIES, WORLD_REGION_GROUPS, getCountryByCode } from '@/lib/regions/config';
 import { getCoarsenedPublicCoords, queryNearbyListings } from '@/lib/geo/nearby';
+import {
+  buildMetaOAuthUrl,
+  decryptSecret,
+  encryptSecret,
+  verifyMetaWebhookSignature,
+} from '@/lib/social/meta';
+import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
   it('centralizes brand identity around Babbal Exchange, babbalexchange.com, and ExP', () => {
@@ -260,5 +267,30 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(scrubbed).not.toHaveProperty('latitude');
     expect(scrubbed).not.toHaveProperty('longitude');
     expect(scrubbed).not.toHaveProperty('coordinates');
+  });
+
+  it('encrypts Meta OAuth tokens at rest, builds official OAuth URL, and verifies webhook HMAC signatures', () => {
+    // 1. AES-256-GCM roundtrip
+    const secretKey = 'unit-test-encryption-key-babbal';
+    const rawToken = 'EAAGm0PX4ZCpsBA-sample-page-token';
+    const encrypted = encryptSecret(rawToken, secretKey);
+    expect(encrypted).not.toContain(rawToken);
+    expect(decryptSecret(encrypted, secretKey)).toBe(rawToken);
+
+    // 2. OAuth URL builder includes required Meta Graph scopes & callback
+    const oauthUrl = buildMetaOAuthUrl('csrf-state-123', '987654321');
+    expect(oauthUrl).toContain('client_id=987654321');
+    expect(oauthUrl).toContain('pages_manage_posts');
+    expect(oauthUrl).toContain('instagram_content_publish');
+    expect(oauthUrl).toContain(encodeURIComponent('https://www.babbalexchange.com/api/social/meta/callback'));
+
+    // 3. Webhook X-Hub-Signature-256 HMAC verification
+    const appSecret = 'meta-test-secret';
+    const payload = JSON.stringify({ object: 'page', entry: [{ id: '123' }] });
+    const validSig =
+      'sha256=' + crypto.createHmac('sha256', appSecret).update(payload, 'utf8').digest('hex');
+    expect(verifyMetaWebhookSignature(payload, validSig, appSecret)).toBe(true);
+    expect(verifyMetaWebhookSignature(payload + 'tampered', validSig, appSecret)).toBe(false);
+    expect(verifyMetaWebhookSignature(payload, null, appSecret)).toBe(false);
   });
 });

@@ -27,6 +27,7 @@ export interface SocialPostItem {
   caption: string;
   platformOverrides?: Partial<Record<SocialPlatform, string>>;
   hashtags: string[];
+  mediaUrl?: string;
   hasMedia?: boolean;
   status: SocialPostStatus;
   ugcConsentVerified: boolean;

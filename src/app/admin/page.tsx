@@ -102,11 +102,27 @@ export default function AdminDashboardPage() {
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [accounts, setAccounts] = useState<ConnectedSocialAccount[]>([]);
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
+  const [metaInfo, setMetaInfo] = useState<{
+    isConfigured: boolean;
+    redirectUri: string;
+    webhookUrl: string;
+    verifyTokenConfigured: boolean;
+  } | null>(null);
+  const [webhookEvents, setWebhookEvents] = useState<
+    Array<{
+      id: string;
+      object_type: string;
+      event_summary: string;
+      signature_verified: boolean;
+      received_at: string;
+    }>
+  >([]);
   const [vaultItems, setVaultItems] = useState<VaultSubmission[]>([]);
   const [schoolApps, setSchoolApps] = useState<SchoolApplication[]>([]);
 
   // Social composer state
   const [caption, setCaption] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
   const [contentType, setContentType] = useState<SocialPostItem['contentType']>('carousel');
   const [hashtagsInput, setHashtagsInput] = useState(BRAND.hashtags.join(' '));
   const [scheduledFor, setScheduledFor] = useState('');
@@ -149,12 +165,22 @@ export default function AdminDashboardPage() {
     if (ovRes) setOverview(ovRes);
     setAccounts(socRes.accounts || []);
     setPosts(socRes.posts || []);
+    if (socRes.meta) setMetaInfo(socRes.meta);
+    setWebhookEvents(socRes.webhookEvents || []);
     setVaultItems(vltRes.items || []);
     setSchoolApps(schRes.applications || []);
   }
 
   useEffect(() => {
     checkSession();
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('tab') === 'social') setTab('social');
+      const connectedMsg = sp.get('meta_connected');
+      const errorMsg = sp.get('meta_error');
+      if (connectedMsg) setStatusMsg(connectedMsg);
+      else if (errorMsg) setStatusMsg(`Meta Connection Notice: ${errorMsg}`);
+    }
   }, []);
 
   useEffect(() => {
@@ -264,15 +290,17 @@ export default function AdminDashboardPage() {
         platforms: selectedPlatforms,
         contentType,
         caption,
+        mediaUrl: mediaUrl.trim() || undefined,
         hashtags: tags.length ? tags : [...BRAND.hashtags],
         scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : undefined,
-        hasMedia: contentType !== 'text',
+        hasMedia: Boolean(mediaUrl.trim()) || contentType !== 'text',
         ugcConsentVerified: ugcConsent,
       }),
     });
     const data = await res.json();
     if (res.ok) {
       setCaption('');
+      setMediaUrl('');
       setScheduledFor('');
       setStatusMsg(
         scheduledFor
@@ -678,13 +706,43 @@ export default function AdminDashboardPage() {
       {tab === 'social' && (
         <div className="space-y-6">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
-                <Share2 className="h-5 w-5 text-[#0D9488]" /> Connect Social Media Accounts (Official APIs)
-              </h2>
-              <span className="text-xs text-slate-500">
-                Add OAuth keys in Vercel → Settings → Environment Variables to unlock 1-click auto-posting.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
+                  <Share2 className="h-5 w-5 text-[#0D9488]" /> Connect Social Media Accounts (Official APIs)
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Connect your official Facebook Page &amp; Instagram Business Account via Meta OAuth, then publish or schedule directly.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="/api/social/meta/connect"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1120] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  Connect Facebook &amp; Instagram (Meta OAuth)
+                </a>
+                {accounts.some(
+                  (a) => (a.platform === 'facebook' || a.platform === 'instagram') && a.connectionStatus === 'connected'
+                ) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetch('/api/social/meta/disconnect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ platform: 'meta' }),
+                      });
+                      setStatusMsg('Disconnected Facebook & Instagram accounts.');
+                      loadAll();
+                    }}
+                    className="rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"
+                  >
+                    Disconnect Meta
+                  </button>
+                )}
+              </div>
             </div>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {accounts.map((acc) => (
@@ -708,6 +766,91 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
               ))}
+            </div>
+
+            {/* Meta Developer & Webhook Setup Panel (MCP / Dashboard Ready) */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-extrabold text-[#0B1120]">
+                  Meta Developer App &amp; Webhook Endpoints (Ready for Meta Dashboard / MCP)
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    metaInfo?.isConfigured
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {metaInfo?.isConfigured
+                    ? 'META_APP_ID & SECRET Configured'
+                    : 'Awaiting META_APP_ID & META_APP_SECRET in Vercel'}
+                </span>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    OAuth Redirect URI (Add in Meta App → Facebook Login)
+                  </span>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <code className="truncate font-mono text-[11px] text-[#0B1120]">
+                      {metaInfo?.redirectUri || 'https://www.babbalexchange.com/api/social/meta/callback'}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          metaInfo?.redirectUri || 'https://www.babbalexchange.com/api/social/meta/callback'
+                        );
+                        setStatusMsg('Copied OAuth Redirect URI!');
+                      }}
+                      className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold hover:bg-slate-50"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Webhook Callback URL (Use with Meta Dashboard or devtools_webhook_manage)
+                  </span>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <code className="truncate font-mono text-[11px] text-[#0B1120]">
+                      {metaInfo?.webhookUrl || 'https://www.babbalexchange.com/api/webhooks/meta'}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          metaInfo?.webhookUrl || 'https://www.babbalexchange.com/api/webhooks/meta'
+                        );
+                        setStatusMsg('Copied Meta Webhook Callback URL!');
+                      }}
+                      className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold hover:bg-slate-50"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {webhookEvents.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Recent Verified Meta Webhook Events
+                  </span>
+                  {webhookEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 text-[11px] ring-1 ring-slate-200"
+                    >
+                      <span className="font-semibold text-slate-700">{ev.event_summary}</span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {ev.signature_verified ? 'HMAC OK' : 'Unverified'} ·{' '}
+                        {new Date(ev.received_at).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
@@ -791,6 +934,19 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Write your Babbal Exchange story, featured swap, or Give Away highlight..."
                   className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-500">
+                  Public Image URL (Required for Instagram, optional for Facebook)
+                </label>
+                <input
+                  type="url"
+                  value={mediaUrl}
+                  onChange={(e) => setMediaUrl(e.target.value)}
+                  placeholder="https://www.babbalexchange.com/..."
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 />
               </div>
 

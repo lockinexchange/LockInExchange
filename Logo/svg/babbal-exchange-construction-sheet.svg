@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600" fill="none">
+  <title>Babbal Exchange — Official Logo Construction &amp; Brand Sheet</title>
+  <rect width="2400" height="1600" fill="#F8F7F4"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="2400" height="170" fill="#0B1120"/>
+  <text x="100" y="92" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="4">BABBAL EXCHANGE — BRAND LOGO SPECIFICATION</text>
+  <text x="100" y="134" fill="#14B8A6" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="5">CONCEPT B: THE EXCHANGE OF AN OBJECT · BABBALEXCHANGE.COM</text>
+
+  <!-- Left Card: Geometric Construction Grid -->
+  <rect x="100" y="230" width="940" height="860" rx="36" fill="#FFFFFF" stroke="#E5E2DC" stroke-width="3"/>
+  <text x="145" y="295" fill="#0B1120" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="2.5">01 · GEOMETRIC CONSTRUCTION (64×64 MASTER GRID)</text>
+
+  <!-- Grid Box -->
+  <g transform="translate(250, 355)">
+    <rect width="640" height="640" rx="160" fill="#0B1120"/>
+    <!-- Construction lines -->
+    <line x1="320" y1="0" x2="320" y2="640" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="8 8"/>
+    <line x1="0" y1="320" x2="640" y2="320" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="8 8"/>
+    <circle cx="320" cy="320" r="190" stroke="#14B8A6" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="6 8"/>
+    <circle cx="320" cy="320" r="105" stroke="#FF5733" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 8"/>
+    <rect x="130" y="185" width="380" height="270" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="6 6"/>
+
+    <!-- Logo Vector scaled 10x -->
+    <g transform="scale(10)">
+      <path d="M13 38C13 26.5 21 18.5 31.5 18.5C35.8 18.5 39.2 20.1 41.6 22.8" stroke="#14B8A6" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5" stroke="#14B8A6" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
+      <rect x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="#FF5733"/>
+    </g>
+  </g>
+  <text x="570" y="1045" text-anchor="middle" fill="#64748B" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="20" font-weight="600">Corner Radius: 25% (16/64) · Outer Stroke: 5.2u · Inner Stroke: 4.4u · Diamond: 10×10u @ 45°</text>
+
+  <!-- Right Top Card: Primary Light & Dark Lockups -->
+  <rect x="1090" y="230" width="1210" height="410" rx="36" fill="#FFFFFF" stroke="#E5E2DC" stroke-width="3"/>
+  <text x="1140" y="295" fill="#0B1120" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="3">02 · PRIMARY HORIZONTAL LOCKUP (LIGHT)</text>
+  <g transform="translate(1150, 355) scale(3.4)">
+    <rect width="64" height="64" rx="16" fill="#0B1120"/>
+    <path d="M13 38C13 26.5 21 18.5 31.5 18.5C35.8 18.5 39.2 20.1 41.6 22.8" stroke="#14B8A6" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5" stroke="#14B8A6" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
+    <rect x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="#FF5733"/>
+  </g>
+  <text x="1420" y="470" fill="#0B1120" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="112" font-weight="800" letter-spacing="6">BABBAL</text>
+  <text x="1425" y="546" fill="#475569" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="20">E<tspan fill="#FF5733" font-weight="800">X</tspan>CHANGE</text>
+
+  <!-- Right Middle Card: Dark Lockup -->
+  <rect x="1090" y="680" width="1210" height="410" rx="36" fill="#0B1120"/>
+  <text x="1140" y="745" fill="#14B8A6" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="3">03 · PRIMARY HORIZONTAL LOCKUP (DARK)</text>
+  <g transform="translate(1150, 805) scale(3.4)">
+    <rect width="64" height="64" rx="16" fill="#162033"/>
+    <path d="M13 38C13 26.5 21 18.5 31.5 18.5C35.8 18.5 39.2 20.1 41.6 22.8" stroke="#14B8A6" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M17.5 39.5C19.5 34.2 23.2 31.5 27 31.5" stroke="#14B8A6" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M51 26C51 37.5 43 45.5 32.5 45.5C28.2 45.5 24.8 43.9 22.4 41.2" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M46.5 24.5C44.5 29.8 40.8 32.5 37 32.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
+    <rect x="27" y="27" width="10" height="10" rx="2.4" transform="rotate(45 32 32)" fill="#FF5733"/>
+  </g>
+  <text x="1420" y="920" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="112" font-weight="800" letter-spacing="6">BABBAL</text>
+  <text x="1425" y="996" fill="#CBD5E1" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="20">E<tspan fill="#FF5733" font-weight="800">X</tspan>CHANGE</text>
+
+  <!-- Bottom Card: Official Color Palette -->
+  <rect x="100" y="1140" width="2200" height="360" rx="36" fill="#FFFFFF" stroke="#E5E2DC" stroke-width="3"/>
+  <text x="150" y="1205" fill="#0B1120" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="3">04 · OFFICIAL BRAND COLOR PALETTE</text>
+
+  <!-- Swatch 1: Deep Navy -->
+  <rect x="150" y="1245" width="490" height="200" rx="24" fill="#0B1120"/>
+  <text x="186" y="1365" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="30" font-weight="800">Deep Navy</text>
+  <text x="186" y="1408" fill="#94A3B8" font-family="monospace" font-size="22" font-weight="700">#0B1120 · RGB(11, 17, 32)</text>
+
+  <!-- Swatch 2: Electric Coral -->
+  <rect x="680" y="1245" width="490" height="200" rx="24" fill="#FF5733"/>
+  <text x="716" y="1365" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="30" font-weight="800">Electric Coral</text>
+  <text x="716" y="1408" fill="#FFE4DD" font-family="monospace" font-size="22" font-weight="700">#FF5733 · RGB(255, 87, 51)</text>
+
+  <!-- Swatch 3: Vibrant Teal -->
+  <rect x="1210" y="1245" width="490" height="200" rx="24" fill="#14B8A6"/>
+  <text x="1246" y="1365" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="30" font-weight="800">Vibrant Teal</text>
+  <text x="1246" y="1408" fill="#CCFBF1" font-family="monospace" font-size="22" font-weight="700">#14B8A6 · RGB(20, 184, 166)</text>
+
+  <!-- Swatch 4: Warm Off-White -->
+  <rect x="1740" y="1245" width="510" height="200" rx="24" fill="#F8F7F4" stroke="#E5E2DC" stroke-width="3"/>
+  <text x="1776" y="1365" fill="#0B1120" font-family="'Plus Jakarta Sans', 'Avenir Next', Arial, sans-serif" font-size="30" font-weight="800">Warm Off-White</text>
+  <text x="1776" y="1408" fill="#475569" font-family="monospace" font-size="22" font-weight="700">#F8F7F4 · RGB(248, 247, 244)</text>
+</svg>
