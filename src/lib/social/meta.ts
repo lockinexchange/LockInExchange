@@ -277,6 +277,23 @@ export async function publishToInstagramBusiness(params: {
     throw new Error(containerData?.error?.message || 'Instagram media container creation failed.');
   }
 
+  // Step 1b: Poll container status until Meta finishes downloading & processing the image
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const statusRes = await fetch(
+      `${META_GRAPH_BASE}/${encodeURIComponent(containerData.id)}?fields=status_code,status&access_token=${encodeURIComponent(params.pageAccessToken)}`
+    );
+    const statusData = await statusRes.json().catch(() => ({}));
+    if (statusData.status_code === 'FINISHED' || statusData.status_code === 'PUBLISHED') {
+      break;
+    }
+    if (statusData.status_code === 'ERROR' || statusData.status_code === 'EXPIRED') {
+      throw new Error(
+        statusData.status || `Instagram media container processing failed (${statusData.status_code}).`
+      );
+    }
+  }
+
   // Step 2: Publish Container
   const publishBody = new URLSearchParams({
     creation_id: containerData.id,
