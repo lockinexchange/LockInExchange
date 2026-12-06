@@ -13,6 +13,8 @@ import {
   dispatchSchoolEmail,
   SCHOOL_EMAIL_TEMPLATES,
 } from '@/lib/schools/email-templates';
+import { analyzeSchoolThread } from '@/lib/schools/thread-analyzer';
+import { generateIcsEvent } from '@/lib/schools/ics-generator';
 import {
   ensureDriveFolder,
   getActiveGoogleDriveToken,
@@ -48,12 +50,42 @@ export async function GET(req: NextRequest) {
   }
 
   const format = req.nextUrl.searchParams.get('format');
+  const eventId = req.nextUrl.searchParams.get('eventId');
   const provinceFilter = req.nextUrl.searchParams.get('province');
+  const districtFilter = req.nextUrl.searchParams.get('district');
+  const priorityFilter = req.nextUrl.searchParams.get('priority');
+  const hasEmailFilter = req.nextUrl.searchParams.get('hasEmail');
   const q = req.nextUrl.searchParams.get('q')?.trim() || '';
+  const page = Math.max(1, Number(req.nextUrl.searchParams.get('page') || 1));
+  const pageSize = Math.min(200, Math.max(10, Number(req.nextUrl.searchParams.get('limit') || 50)));
+
+  if (format === 'ics' && eventId) {
+    const evRes = await sbFetch(`school_calendar_events?id=eq.${encodeURIComponent(eventId)}&select=*&limit=1`);
+    const evRows = evRes.ok ? await evRes.json() : [];
+    const ev = evRows[0];
+    if (!ev) return NextResponse.json({ error: 'Calendar event not found' }, { status: 404 });
+    const ics = generateIcsEvent(ev);
+    return new NextResponse(ics, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/calendar; charset=utf-8',
+        'Content-Disposition': `attachment; filename="babbal-school-event-${ev.id.slice(0, 8)}.ics"`,
+      },
+    });
+  }
 
   const filters: string[] = [];
   if (provinceFilter && provinceFilter !== 'ALL') {
     filters.push(`province=eq.${encodeURIComponent(provinceFilter)}`);
+  }
+  if (districtFilter && districtFilter !== 'ALL') {
+    filters.push(`district=eq.${encodeURIComponent(districtFilter)}`);
+  }
+  if (priorityFilter && priorityFilter !== 'ALL') {
+    filters.push(`priority=eq.${encodeURIComponent(priorityFilter)}`);
+  }
+  if (hasEmailFilter === 'true') {
+    filters.push('official_email=not.is.null');
   }
   if (q) {
     const safeQ = q.replace(/[(),*]/g, '');
@@ -62,18 +94,27 @@ export async function GET(req: NextRequest) {
     );
   }
   const filterQuery = filters.length ? `&${filters.join('&')}` : '';
-  const limit = format === 'csv' ? 5000 : 250;
+  const offset = (page - 1) * pageSize;
+  const limit = format === 'csv' ? 5000 : pageSize;
 
-  const [schoolsRes, emailsRes, rpcRes] = await Promise.all([
+  const [schoolsRes, emailsRes, rpcRes, settingsRes, calRes] = await Promise.all([
     sbFetch(
-      `nepal_school_prospects?select=*${filterQuery}&order=official_email.asc.nullslast,priority.asc,province.asc,district.asc&limit=${limit}`
+      `nepal_school_prospects?select=*${filterQuery}&order=official_email.asc.nullslast,priority.asc,province.asc,district.asc&limit=${limit}&offset=${format === 'csv' ? 0 : offset}`,
+      { headers: { Prefer: 'count=exact' } }
     ),
-    sbFetch('school_outreach_emails?select=*&order=created_at.desc&limit=50'),
+    sbFetch('school_outreach_emails?select=*&order=created_at.desc&limit=100'),
     sbFetch('rpc/get_nepal_school_coverage', { method: 'POST', body: '{}' }),
+    sbFetch('school_crm_settings?id=eq.default&select=*&limit=1'),
+    sbFetch('school_calendar_events?select=*&order=start_at.asc&limit=100'),
   ]);
 
   const schools: SchoolProspectRecord[] = schoolsRes.ok ? await schoolsRes.json() : [];
+  const contentRange = schoolsRes.headers.get('content-range') || '';
+  const totalFilteredMatch = contentRange.match(/\/(\d+)$/);
+  const totalFiltered = totalFilteredMatch ? Number(totalFilteredMatch[1]) : schools.length;
   const emails = emailsRes.ok ? await emailsRes.json() : [];
+  const settingsRows = settingsRes.ok ? await settingsRes.json() : [];
+  const calendarEvents = calRes.ok ? await calRes.json() : [];
 
   if (format === 'csv') {
     const csv = schoolsToCsv(schools);
@@ -140,8 +181,13 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     schools,
+    page,
+    pageSize,
+    totalFiltered,
     coverage,
     emails,
+    settings: settingsRows[0] || null,
+    calendarEvents,
     templates: SCHOOL_EMAIL_TEMPLATES,
     provinces: ALL_NEPAL_PROVINCES,
     districtsByProvince: NEPAL_PROVINCES_AND_DISTRICTS,
@@ -149,6 +195,7 @@ export async function GET(req: NextRequest) {
     emailProviderConfigured: Boolean(
       (process.env.EMAIL_PROVIDER || '').toLowerCase() === 'resend' && process.env.EMAIL_API_KEY
     ),
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
   });
 }
 
@@ -405,6 +452,143 @@ export async function POST(req: NextRequest) {
         skippedDuplicates,
         validationErrors: errors.slice(0, 10),
       });
+    }
+
+    if (action === 'update_settings') {
+      const patch = {
+        brand_name: String(body.brand_name || 'Babbal Exchange').trim(),
+        accent_color: String(body.accent_color || '#FF5733').trim(),
+        website_url: String(body.website_url || 'https://www.babbalexchange.com').trim(),
+        sender_name: String(body.sender_name || 'Babbal Exchange — EX Changeable School Team').trim(),
+        sender_email: String(body.sender_email || 'hello@mail.babbalexchange.com').trim(),
+        reply_to_email: String(body.reply_to_email || 'hello@babbalexchange.com').trim(),
+        signature: String(body.signature || '').trim(),
+        followup_days: Math.max(1, Math.min(30, Number(body.followup_days || 4))),
+        timezone: String(body.timezone || 'Asia/Kathmandu').trim(),
+        auto_stage_update: Boolean(body.auto_stage_update ?? true),
+        updated_by: session.email,
+        updated_at: new Date().toISOString(),
+      };
+      const res = await sbFetch('school_crm_settings?id=eq.default', {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(patch),
+      });
+      const rows = res.ok ? await res.json() : [];
+      return NextResponse.json({ ok: true, settings: rows[0] || patch });
+    }
+
+    if (action === 'log_inbound_reply') {
+      const schoolId = String(body.school_id || '');
+      const fromEmail = String(body.from_email || '').trim();
+      const subject = String(body.subject || 'Re: EX Changeable School').trim();
+      const replyBody = String(body.body || '').trim();
+      if (!schoolId || !replyBody) {
+        return NextResponse.json({ error: 'School and reply text are required.' }, { status: 400 });
+      }
+      const [sRes, hRes] = await Promise.all([
+        sbFetch(`nepal_school_prospects?id=eq.${encodeURIComponent(schoolId)}&select=id,official_name,contact_person_name,official_email,outreach_stage`),
+        sbFetch(`school_outreach_emails?school_id=eq.${encodeURIComponent(schoolId)}&select=direction,from_email,recipient_email,subject,body,created_at&order=created_at.asc`),
+      ]);
+      const sRows = sRes.ok ? await sRes.json() : [];
+      const school = sRows[0];
+      if (!school) return NextResponse.json({ error: 'School not found.' }, { status: 404 });
+
+      const prior = hRes.ok ? await hRes.json() : [];
+      const nowIso = new Date().toISOString();
+      const allMsgs = [
+        ...prior,
+        {
+          direction: 'inbound' as const,
+          from_email: fromEmail || school.official_email || 'school-reply',
+          subject,
+          body: replyBody,
+          created_at: nowIso,
+        },
+      ];
+      const analysis = await analyzeSchoolThread(allMsgs, school.official_name, school.contact_person_name);
+
+      const insRes = await sbFetch('school_outreach_emails', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          school_id: schoolId,
+          direction: 'inbound',
+          from_email: fromEmail || school.official_email || 'manual-log',
+          recipient_email: process.env.EMAIL_FROM || 'hello@mail.babbalexchange.com',
+          template_key: 'inbound_reply',
+          language: 'en',
+          subject,
+          body: replyBody,
+          delivery_status: 'delivered',
+          ai_summary: analysis.summary,
+          ai_intent: analysis.intent,
+          opportunity_score: analysis.opportunity_score,
+          needs_reply: analysis.needs_reply,
+          detected_dates: analysis.detected_dates,
+          suggested_reply: analysis.suggested_reply,
+          sent_by: session.email,
+          sent_at: nowIso,
+        }),
+      });
+      const logged = insRes.ok ? await insRes.json() : [];
+
+      const patch: Record<string, unknown> = { updated_at: nowIso };
+      if (analysis.recommended_stage) patch.outreach_stage = analysis.recommended_stage;
+      if (analysis.intent === 'OPT_OUT') {
+        patch.opted_out = true;
+        patch.do_not_contact = true;
+      }
+      await sbFetch(`nepal_school_prospects?id=eq.${encodeURIComponent(schoolId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+
+      return NextResponse.json({ ok: true, emailRecord: logged[0], analysis });
+    }
+
+    if (action === 'create_calendar_event') {
+      const title = String(body.title || '').trim();
+      const startAt = String(body.start_at || '').trim();
+      if (!title || !startAt) {
+        return NextResponse.json({ error: 'Event title and date/time are required.' }, { status: 400 });
+      }
+      const schoolId = body.school_id ? String(body.school_id) : null;
+      const eventType = String(body.event_type || 'meeting');
+      const res = await sbFetch('school_calendar_events', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          school_id: schoolId,
+          school_name: body.school_name ? String(body.school_name) : null,
+          title,
+          event_type: eventType,
+          start_at: new Date(startAt).toISOString(),
+          end_at: body.end_at ? new Date(String(body.end_at)).toISOString() : null,
+          location: body.location ? String(body.location).trim() : null,
+          notes: body.notes ? String(body.notes).trim() : null,
+          status: 'scheduled',
+          created_by: session.email,
+        }),
+      });
+      const created = res.ok ? await res.json() : [];
+      if (schoolId && eventType === 'meeting') {
+        await sbFetch(`nepal_school_prospects?id=eq.${encodeURIComponent(schoolId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ outreach_stage: 'MEETING_SCHEDULED', updated_at: new Date().toISOString() }),
+        });
+      }
+      return NextResponse.json({ ok: true, event: created[0] }, { status: 201 });
+    }
+
+    if (action === 'update_calendar_event' && body.id) {
+      const res = await sbFetch(`school_calendar_events?id=eq.${encodeURIComponent(String(body.id))}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: String(body.status || 'completed') }),
+      });
+      const rows = res.ok ? await res.json() : [];
+      return NextResponse.json({ ok: true, event: rows[0] });
     }
 
     if (action === 'export_to_drive') {

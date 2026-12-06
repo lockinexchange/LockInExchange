@@ -33,6 +33,8 @@ import {
 import { renderPersonalizedSchoolEmail } from '@/lib/schools/email-templates';
 import { sanitizeAuthRedirectPath } from '@/lib/auth/redirect';
 import { sanitizeDraftForStorage } from '@/lib/listings/draft';
+import { heuristicAnalyzeThread } from '@/lib/schools/thread-analyzer';
+import { buildGoogleCalendarUrl, generateIcsEvent } from '@/lib/schools/ics-generator';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -522,5 +524,55 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
       authentication_method: 'email',
       user_state: 'authenticated',
     });
+  });
+
+  it('analyzes school outreach threads (intent, opportunity score, dates) and generates ICS + Google Calendar links', () => {
+    const meetingThread = heuristicAnalyzeThread(
+      [
+        {
+          direction: 'inbound',
+          subject: 'Re: EX Changeable School',
+          body: 'We are very interested! Can we schedule a call on 2026-12-15 at 2:30 pm?',
+          created_at: '2026-12-06T08:00:00Z',
+        },
+      ],
+      'Budhanilkantha School',
+      'Principal'
+    );
+    expect(meetingThread.intent).toBe('MEETING_REQUESTED');
+    expect(meetingThread.opportunity_score).toBeGreaterThanOrEqual(90);
+    expect(meetingThread.recommended_stage).toBe('MEETING_REQUESTED');
+    expect(meetingThread.detected_dates).toContain('2026-12-15');
+
+    const optOut = heuristicAnalyzeThread(
+      [
+        {
+          direction: 'inbound',
+          subject: 'Unsubscribe',
+          body: 'Please remove us and do not contact again.',
+          created_at: '2026-12-06T08:00:00Z',
+        },
+      ],
+      'Test School'
+    );
+    expect(optOut.intent).toBe('OPT_OUT');
+    expect(optOut.recommended_stage).toBe('DO_NOT_CONTACT');
+
+    const ics = generateIcsEvent({
+      id: 'ev-1',
+      title: 'Intro Call — Budhanilkantha School',
+      start_at: '2026-12-15T09:00:00Z',
+      location: 'Google Meet',
+    });
+    expect(ics).toContain('BEGIN:VCALENDAR');
+    expect(ics).toContain('PRODID:-//Babbal Exchange School CRM//EN');
+    expect(ics).toContain('END:VCALENDAR');
+
+    const gcal = buildGoogleCalendarUrl({
+      id: 'ev-1',
+      title: 'Intro Call — Budhanilkantha School',
+      start_at: '2026-12-15T09:00:00Z',
+    });
+    expect(gcal).toContain('https://calendar.google.com/calendar/render');
   });
 });
