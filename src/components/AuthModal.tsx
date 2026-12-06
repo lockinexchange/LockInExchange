@@ -191,7 +191,7 @@ export function AuthModal() {
               {isInAppBrowser && providers.google && (
                 <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
                   Opened inside Facebook or Instagram? For <strong>Google Sign-In</strong>, tap{' '}
-                  <strong>⋯ → Open in Browser</strong>, or sign in right here with Facebook or Email.
+                  <strong>⋯ → Open in Browser</strong>, or sign in right here with Email.
                 </p>
               )}
               {providers.google && (
