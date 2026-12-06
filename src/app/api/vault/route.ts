@@ -8,6 +8,7 @@ import {
 } from '@/lib/vault/state-machine';
 import { assertNoMonetaryFields } from '@/lib/validation/no-cash';
 import { hasPermission } from '@/lib/auth/rbac';
+import { getServerAdminSession } from '@/lib/auth/admin-session';
 import { AdminRole } from '@/lib/types';
 
 const SEED_VAULT_ITEMS: VaultSubmission[] = [
@@ -84,6 +85,10 @@ export async function GET(req: NextRequest) {
   const ownerId = req.nextUrl.searchParams.get('ownerId');
 
   if (scope === 'admin') {
+    const admin = await getServerAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     return NextResponse.json({ items: vaultStore });
   }
 
@@ -178,6 +183,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const admin = await getServerAdminSession();
+  if (!admin) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const body = (await req.json()) as {
     id: string;
     nextStatus: VaultStatus;
@@ -193,28 +203,18 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
   }
 
-  // Owners may ONLY withdraw before physical intake
-  if (body.actorRole === 'owner') {
-    if (body.nextStatus !== 'withdrawn') {
-      return NextResponse.json(
-        { error: 'Owners cannot unilaterally change physical custody, intake, or exchange status.' },
-        { status: 403 }
-      );
-    }
-  } else {
-    const role = (body.actorRole || 'vault_manager') as AdminRole;
-    const needsIntake = ['physically_received', 'inspected', 'stored', 'exchanged', 'returned_to_owner'].includes(
-      body.nextStatus
+  const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
+  const needsIntake = ['physically_received', 'inspected', 'stored', 'exchanged', 'returned_to_owner'].includes(
+    body.nextStatus
+  );
+  const allowed = needsIntake
+    ? hasPermission(effectiveRoles, 'vault:intake')
+    : hasPermission(effectiveRoles, 'vault:review') || hasPermission(effectiveRoles, 'vault:allocate');
+  if (!allowed) {
+    return NextResponse.json(
+      { error: `Not authorized for Vault transition to "${body.nextStatus}".` },
+      { status: 403 }
     );
-    const allowed = needsIntake
-      ? hasPermission([role], 'vault:intake')
-      : hasPermission([role], 'vault:review') || hasPermission([role], 'vault:allocate');
-    if (!allowed) {
-      return NextResponse.json(
-        { error: `Role "${role}" is not authorized for Vault transition to "${body.nextStatus}".` },
-        { status: 403 }
-      );
-    }
   }
 
   if (!canTransitionVaultStatus(item.status, body.nextStatus)) {

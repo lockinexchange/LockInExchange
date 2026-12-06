@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CsrCampaign, INITIAL_CSR_CAMPAIGNS } from '@/lib/csr/campaigns';
 import { hasPermission } from '@/lib/auth/rbac';
+import { getServerAdminSession } from '@/lib/auth/admin-session';
 import { AdminRole } from '@/lib/types';
 
 const globalForCsr = globalThis as unknown as { __csrCampaigns?: CsrCampaign[] };
@@ -14,11 +15,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const admin = await getServerAdminSession();
+  if (!admin) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   const body = (await req.json()) as Partial<CsrCampaign> & { actorRole?: AdminRole };
-  const role: AdminRole = body.actorRole || 'csr_campaign_manager';
-  if (!hasPermission([role], 'csr:manage')) {
+  const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
+  if (!hasPermission(effectiveRoles, 'csr:manage')) {
     return NextResponse.json(
-      { error: `Role "${role}" is not authorized to publish CSR campaigns.` },
+      { error: 'Not authorized to publish CSR campaigns.' },
       { status: 403 }
     );
   }

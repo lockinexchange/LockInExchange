@@ -25,7 +25,7 @@ export function assertNoMonetaryFields(payload: Record<string, unknown>): void {
   for (const key of Object.keys(payload)) {
     if (FORBIDDEN_MONETARY_KEYS.includes(key)) {
       throw new Error(
-        `Business Rule Violation: Monetary field "${key}" is strictly forbidden on LOCK IN EXCHANGE.`
+        `Business Rule Violation: Monetary field "${key}" is strictly forbidden on Babbal Exchange.`
       );
     }
     const val = payload[key];

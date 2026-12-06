@@ -7,6 +7,7 @@ import {
   guestListingSchema,
 } from '@/lib/validation/no-cash';
 import { checkRateLimit, verifyCaptchaToken } from '@/lib/security/rate-limit';
+import { getServerAdminSession } from '@/lib/auth/admin-session';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -161,12 +162,16 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const admin = await getServerAdminSession();
+  if (!admin) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
     const updated = store.switchListingIntention({
       listingId: String(body.listingId || ''),
-      actorId: String(body.actorId || 'usr-aarav'),
+      actorId: String(body.actorId || admin.email),
       targetIntention: body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE',
       preferences: Array.isArray(body.preferences) ? body.preferences : undefined,
       giveawayAllocationMethod: body.giveawayAllocationMethod as
