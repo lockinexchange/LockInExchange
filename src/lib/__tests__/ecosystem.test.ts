@@ -38,9 +38,10 @@ import { buildGoogleCalendarUrl, generateIcsEvent } from '@/lib/schools/ics-gene
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
-  it('centralizes brand identity around Babbal Exchange, babbalexchange.com, and ExP', () => {
+  it('centralizes brand identity around Babbal Exchange, babbalexchange.com, lockinexchange@gmail.com, and ExP', () => {
     expect(BRAND.name).toBe('Babbal Exchange');
     expect(BRAND.domain).toBe('babbalexchange.com');
+    expect(BRAND.supportEmail).toBe('lockinexchange@gmail.com');
     expect(BRAND.name.toLowerCase()).not.toContain('lock in');
     expect(BRAND.points.shortName).toBe('ExP');
     expect(BRAND.points.fullName).toBe('Exchange Points');
@@ -454,6 +455,7 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(enMail.language).toBe('en');
     expect(enMail.subject).toContain('Durbar High School');
     expect(enMail.body).toContain('Have This. Need That. EXCHANGE it.');
+    expect(enMail.body).toContain('lockinexchange@gmail.com');
     expect(enMail.body).toContain('Unsubscribe');
 
     const neMail = renderPersonalizedSchoolEmail('intro_ex_changeable_ne', sampleSchool);

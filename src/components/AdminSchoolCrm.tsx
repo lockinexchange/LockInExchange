@@ -145,9 +145,9 @@ const DEFAULT_SETTINGS: CrmSettings = {
   website_url: 'https://www.babbalexchange.com',
   sender_name: 'Babbal Exchange — EX Changeable School Team',
   sender_email: 'hello@mail.babbalexchange.com',
-  reply_to_email: 'hello@babbalexchange.com',
+  reply_to_email: 'lockinexchange@gmail.com',
   signature:
-    'Warm regards,\nBabbal Exchange — EX Changeable School Team\nHave This. Need That. EXCHANGE it.\nhttps://www.babbalexchange.com/ex-changeable#school',
+    'Warm regards,\nBabbal Exchange — EX Changeable School Team\nHave This. Need That. EXCHANGE it.\nlockinexchange@gmail.com | https://www.babbalexchange.com/ex-changeable#school',
   followup_days: 4,
   timezone: 'Asia/Kathmandu',
   auto_stage_update: true,

@@ -15,6 +15,15 @@ export function Footer() {
             Make Every Exchange Babbal. An exchange-first community ecosystem rooted in Nepal and
             built for the world.
           </p>
+          <p className="mt-3 text-xs text-slate-400">
+            Official Contact:{' '}
+            <a
+              href={`mailto:${BRAND.supportEmail}`}
+              className="font-semibold text-teal-400 hover:text-teal-300 hover:underline"
+            >
+              {BRAND.supportEmail}
+            </a>
+          </p>
         </div>
 
         <div>

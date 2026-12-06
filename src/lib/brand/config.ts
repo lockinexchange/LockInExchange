@@ -26,7 +26,7 @@ export const BRAND = {
   domain: 'babbalexchange.com',
   url: 'https://www.babbalexchange.com',
   legacyDomain: 'lockinexchange.com',
-  supportEmail: 'hello@babbalexchange.com',
+  supportEmail: 'lockinexchange@gmail.com',
   socialHandle: '@babbalexchange',
   /** Official points terminology */
   points: {

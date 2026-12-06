@@ -43,6 +43,21 @@ export default function LegalPage() {
           applicable land-registration laws.
         </p>
       </section>
+
+      <section id="contact" className="space-y-2">
+        <h2 className="text-lg font-bold text-slate-900">5. Official Contact & Data Requests</h2>
+        <p>
+          For privacy requests, account or data deletion, child-safeguarding enquiries, or legal
+          notices, please contact our official team at{' '}
+          <a
+            href={`mailto:${BRAND.supportEmail}`}
+            className="font-semibold text-teal-700 underline hover:text-teal-800"
+          >
+            {BRAND.supportEmail}
+          </a>
+          .
+        </p>
+      </section>
     </div>
   );
 }

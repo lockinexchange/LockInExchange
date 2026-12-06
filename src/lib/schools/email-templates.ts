@@ -81,7 +81,8 @@ Explore the programme details here: ${BRAND.url}/ex-changeable#school
 Reply to this email if you would like a brief 10-minute introduction call. (Reply "Unsubscribe" anytime to opt out.)
 
 Best regards,
-Babbal Exchange Team`,
+Babbal Exchange Team
+${BRAND.supportEmail} | ${BRAND.url}`,
   },
   {
     key: 'followup_polite_en',
@@ -98,7 +99,8 @@ Programme info: ${BRAND.url}/ex-changeable#school
 (If this is not a priority right now or you prefer no further emails, simply reply "Unsubscribe".)
 
 Warm regards,
-Babbal Exchange Team`,
+Babbal Exchange Team
+${BRAND.supportEmail} | ${BRAND.url}`,
   },
 ];
 
@@ -137,6 +139,7 @@ export async function dispatchSchoolEmail(params: {
   to: string;
   subject: string;
   body: string;
+  replyTo?: string;
 }): Promise<{
   status: 'accepted' | 'failed' | 'provider_not_configured';
   providerMessageId?: string;
@@ -144,7 +147,8 @@ export async function dispatchSchoolEmail(params: {
 }> {
   const provider = (process.env.EMAIL_PROVIDER || 'console').toLowerCase();
   const apiKey = process.env.EMAIL_API_KEY?.trim() || '';
-  const from = process.env.EMAIL_FROM || 'Babbal Exchange <hello@babbalexchange.com>';
+  const from = process.env.EMAIL_FROM || 'Babbal Exchange <hello@mail.babbalexchange.com>';
+  const replyTo = (params.replyTo || BRAND.supportEmail).trim();
 
   if (provider === 'resend' && apiKey) {
     try {
@@ -157,6 +161,7 @@ export async function dispatchSchoolEmail(params: {
         body: JSON.stringify({
           from,
           to: [params.to],
+          reply_to: replyTo,
           subject: params.subject,
           text: params.body,
         }),

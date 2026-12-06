@@ -58,6 +58,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     url: BRAND.url,
     logo: `${BRAND.url}/icon.svg`,
     slogan: BRAND.tagline,
+    email: BRAND.supportEmail,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      email: BRAND.supportEmail,
+      contactType: 'customer support',
+    },
   };
 
   const websiteJsonLd = {

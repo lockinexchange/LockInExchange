@@ -60,6 +60,21 @@ export default function AboutPage() {
         </div>
       </section>
 
+      <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-5">
+        <h2 className="text-base font-extrabold text-slate-900">Official Contact</h2>
+        <p className="mt-1.5 text-xs text-slate-700">
+          For general enquiries, community partnerships, school onboarding, CSR collaborations, or
+          support, reach the {BRAND.name} team directly at{' '}
+          <a
+            href={`mailto:${BRAND.supportEmail}`}
+            className="font-bold text-teal-700 underline hover:text-teal-800"
+          >
+            {BRAND.supportEmail}
+          </a>
+          .
+        </p>
+      </section>
+
       <p className="text-xs text-slate-500">
         {BRAND.name} is non-custodial: it facilitates discovery, matching, negotiation, and
         tracking, and does not buy, sell, own, inspect, or execute legal title transfers for listed

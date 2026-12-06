@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { BRAND } from '@/lib/brand/config';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
 import {
   ALL_NEPAL_PROVINCES,
@@ -323,10 +324,16 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Load CRM reply-to setting so replies always route to official contact email (lockinexchange@gmail.com)
+      const cfgRes = await sbFetch('school_crm_settings?id=eq.default&select=reply_to_email');
+      const cfgRows = cfgRes.ok ? ((await cfgRes.json()) as Array<{ reply_to_email?: string }>) : [];
+      const replyTo = cfgRows[0]?.reply_to_email?.trim() || BRAND.supportEmail;
+
       const dispatch = await dispatchSchoolEmail({
         to: recipientEmail,
         subject,
         body: emailBody,
+        replyTo,
       });
 
       const logRes = await sbFetch('school_outreach_emails', {
@@ -461,7 +468,7 @@ export async function POST(req: NextRequest) {
         website_url: String(body.website_url || 'https://www.babbalexchange.com').trim(),
         sender_name: String(body.sender_name || 'Babbal Exchange — EX Changeable School Team').trim(),
         sender_email: String(body.sender_email || 'hello@mail.babbalexchange.com').trim(),
-        reply_to_email: String(body.reply_to_email || 'hello@babbalexchange.com').trim(),
+        reply_to_email: String(body.reply_to_email || BRAND.supportEmail).trim(),
         signature: String(body.signature || '').trim(),
         followup_days: Math.max(1, Math.min(30, Number(body.followup_days || 4))),
         timezone: String(body.timezone || 'Asia/Kathmandu').trim(),
