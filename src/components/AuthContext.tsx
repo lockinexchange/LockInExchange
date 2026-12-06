@@ -269,7 +269,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         provider,
         options: {
           redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(modalRedirectTo)}`,
-          scopes: 'email public_profile',
+          scopes: 'public_profile',
         },
       });
       if (error) {

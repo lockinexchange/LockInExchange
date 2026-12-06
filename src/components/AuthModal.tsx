@@ -39,6 +39,10 @@ export function AuthModal() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
+  const isInAppBrowser =
+    typeof navigator !== 'undefined' &&
+    /FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent);
+
   if (!modalOpen) return null;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -184,6 +188,12 @@ export function AuthModal() {
           {/* Social Sign-In Buttons — shown ONLY when provider is genuinely enabled */}
           {modalMode !== 'forgot' && (providers.google || providers.facebook) && (
             <div className="mt-4 space-y-2.5">
+              {isInAppBrowser && providers.google && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200">
+                  Opened inside Facebook or Instagram? For <strong>Google Sign-In</strong>, tap{' '}
+                  <strong>⋯ → Open in Browser</strong>, or sign in right here with Facebook or Email.
+                </p>
+              )}
               {providers.google && (
                 <button
                   type="button"
