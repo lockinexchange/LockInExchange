@@ -46,10 +46,10 @@ export async function GET() {
         configured: googleEnabled,
         enabled: googleEnabled,
         scopes: 'openid email profile (minimal identity only — no Drive/Gmail)',
-        requiredRedirectUri: supabaseCallbackUri,
+        requiredRedirectUri: `${BRAND.url}/api/auth/google/callback`,
         statusNote: googleEnabled
-          ? 'Enabled in Supabase Auth & visible in Sign-In modal.'
-          : 'Hidden from visitors until Google Client ID/Secret are enabled in Supabase Auth -> Providers -> Google and NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true is set in Vercel.',
+          ? 'Branded via babbalexchange.com OIDC -> Supabase signInWithIdToken (displays "Babbal Exchange" on Google consent screen, never supabase.co).'
+          : 'Hidden from visitors until Google Client ID/Secret are configured and NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true is set in Vercel.',
       },
       {
         id: 'facebook',

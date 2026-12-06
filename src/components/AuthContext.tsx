@@ -255,15 +255,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithOAuth = useCallback(
     async (provider: 'google' | 'facebook') => {
+      trackEvent('social_auth_started', { authentication_method: provider });
+      if (provider === 'google') {
+        if (typeof window !== 'undefined') {
+          window.location.href = `/api/auth/google/connect?next=${encodeURIComponent(modalRedirectTo)}`;
+        }
+        return { ok: true };
+      }
       const supabase = getSupabaseBrowserClient();
       if (!supabase) return { ok: false, error: 'Authentication service is not configured.' };
-      trackEvent('social_auth_started', { authentication_method: provider });
       const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.babbalexchange.com';
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(modalRedirectTo)}`,
-          scopes: provider === 'google' ? 'openid email profile' : 'email public_profile',
+          scopes: 'email public_profile',
         },
       });
       if (error) {
