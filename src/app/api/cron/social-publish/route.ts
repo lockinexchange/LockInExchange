@@ -41,10 +41,22 @@ export async function GET(req: NextRequest) {
     !ameState.settings?.emergency_paused
   ) {
     const provider = getPublishingProvider(ameState.settings.preferred_provider || 'direct_official');
-    const dueAme = (ameState.calendar || []).filter(
-      (c: { status: string; scheduled_for?: string }) =>
-        c.status === 'SCHEDULED' && c.scheduled_for && new Date(c.scheduled_for).getTime() <= now
-    );
+    const priorityOrder: Record<string, number> = {
+      instagram: 1,
+      facebook: 2,
+      linkedin: 3,
+      youtube: 4,
+      tiktok: 5,
+    };
+    const dueAme = (ameState.calendar || [])
+      .filter(
+        (c: { status: string; scheduled_for?: string }) =>
+          c.status === 'SCHEDULED' && c.scheduled_for && new Date(c.scheduled_for).getTime() <= now
+      )
+      .sort(
+        (a: { platform: string }, b: { platform: string }) =>
+          (priorityOrder[a.platform] ?? 9) - (priorityOrder[b.platform] ?? 9)
+      );
     for (const row of dueAme.slice(0, 5)) {
       const postPayload: SocialPostItem = {
         id: row.id,

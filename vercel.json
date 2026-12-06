@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/social-publish",
-      "schedule": "0 9 * * *"
+      "schedule": "0 5 * * *"
     }
   ]
 }

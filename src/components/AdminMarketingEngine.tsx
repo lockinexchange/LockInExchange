@@ -16,6 +16,7 @@ import {
   PauseCircle,
   PlayCircle,
   RefreshCw,
+  Send,
   ShieldCheck,
   Sparkles,
   UploadCloud,
@@ -269,6 +270,31 @@ export function AdminMarketingEngine() {
     }
   }
 
+  async function runDueScheduledPosts() {
+    setBusyAction('run_due_cron');
+    setNotice(null);
+    try {
+      const res = await fetch('/api/cron/social-publish', { cache: 'no-store' });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(`Publish check failed: ${json.error || res.statusText}`);
+      } else {
+        const ameOk = (json.ameResults || []).filter((r: { ok: boolean }) => r.ok).length;
+        const ameErr = (json.ameResults || []).filter((r: { ok: boolean }) => !r.ok);
+        const manOk = (json.manualResults || []).filter((r: { ok: boolean }) => r.ok).length;
+        const errText = ameErr.length
+          ? ` | Notes: ${ameErr.map((e: { platform: string; error?: string }) => `${e.platform}: ${e.error}`).join(' ; ')}`
+          : '';
+        setNotice(
+          `Scheduler checked at ${new Date(json.checkedAt || Date.now()).toLocaleTimeString()} — Published ${ameOk} AME + ${manOk} manual due post(s) (Instagram auto cross-posts to Facebook).${errText}`
+        );
+        await loadAme();
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   if (loading && !data) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs font-semibold text-slate-500">
@@ -322,6 +348,15 @@ export function AdminMarketingEngine() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={runDueScheduledPosts}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5733] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-orange-600 disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {busyAction === 'run_due_cron' ? 'Publishing Due Posts…' : 'Publish Due Posts Now'}
+          </button>
           <button
             type="button"
             onClick={() => setShowWizard((v) => !v)}

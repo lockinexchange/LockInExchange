@@ -6,6 +6,16 @@ import {
 } from '@/lib/social/manager';
 import { getDecryptedSocialToken } from '@/lib/social/connections-store';
 import { publishToFacebookPage, publishToInstagramBusiness } from '@/lib/social/meta';
+import { BRAND } from '@/lib/brand/config';
+
+const DEFAULT_SOCIAL_IMAGE_URL = `${BRAND.url}/brand/social-card-square.jpg`;
+
+function resolvePublishImageUrl(mediaUrl?: string): string {
+  if (mediaUrl && /^https:\/\/.+\.(jpg|jpeg|png)(\?.*)?$/i.test(mediaUrl.trim())) {
+    return mediaUrl.trim();
+  }
+  return DEFAULT_SOCIAL_IMAGE_URL;
+}
 
 const globalForSocial = globalThis as unknown as { __socialPosts?: SocialPostItem[] };
 
@@ -253,14 +263,36 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
         errors.push('instagram: Account not connected. Click "Connect Facebook & Instagram" in Admin.');
         continue;
       }
+      const igMediaUrl = resolvePublishImageUrl(post.mediaUrl);
       try {
         const res = await publishToInstagramBusiness({
           igUserId: tokenData.accountId,
           pageAccessToken: tokenData.accessToken,
           caption: fullCaption,
-          mediaUrl: post.mediaUrl,
+          mediaUrl: igMediaUrl,
         });
         publishedIds.instagram = res.id;
+
+        // Automatically cross-post to the connected Facebook Page when posting to Instagram
+        // (Meta's Instagram Graph API does not trigger Meta Business Suite's auto-share toggle).
+        if (!post.platforms.includes('facebook') && !publishedIds.facebook) {
+          const fbToken = await getDecryptedSocialToken('facebook');
+          if (fbToken) {
+            try {
+              const fbRes = await publishToFacebookPage({
+                pageId: fbToken.pageId || fbToken.accountId,
+                pageAccessToken: fbToken.accessToken,
+                caption: fullCaption,
+                mediaUrl: igMediaUrl,
+              });
+              publishedIds.facebook = fbRes.id;
+            } catch (fbErr) {
+              errors.push(
+                `facebook (auto cross-post): ${fbErr instanceof Error ? fbErr.message : 'Cross-post failed'}`
+              );
+            }
+          }
+        }
       } catch (err) {
         errors.push(`instagram: ${err instanceof Error ? err.message : 'Publish failed'}`);
       }
