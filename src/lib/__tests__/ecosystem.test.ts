@@ -31,6 +31,8 @@ import {
   TOTAL_NEPAL_DISTRICTS,
 } from '@/lib/schools/nepal-geography';
 import { renderPersonalizedSchoolEmail } from '@/lib/schools/email-templates';
+import { sanitizeAuthRedirectPath } from '@/lib/auth/redirect';
+import { sanitizeDraftForStorage } from '@/lib/listings/draft';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -475,5 +477,50 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(parsed.validRows[0].district).toBe('Mustang');
     expect(parsed.validRows[0].official_email).toBeNull();
     expect(parsed.errors.length).toBe(1);
+  });
+
+  it('validates safe OAuth redirect paths, sanitizes listing drafts, and strips auth PII from GA4 events', () => {
+    expect(sanitizeAuthRedirectPath('/list')).toBe('/list');
+    expect(sanitizeAuthRedirectPath('/explore?q=bike')).toBe('/explore?q=bike');
+    expect(sanitizeAuthRedirectPath('https://evil.example/phish')).toBe('/');
+    expect(sanitizeAuthRedirectPath('//evil.example')).toBe('/');
+    expect(sanitizeAuthRedirectPath('/\\evil')).toBe('/');
+    expect(sanitizeAuthRedirectPath(null)).toBe('/');
+
+    const safeDraft = sanitizeDraftForStorage({
+      listingIntention: 'GIVE_AWAY',
+      giveawayAllocationMethod: 'owner_selects_recipient',
+      collectionInstructions: 'Public daytime handover',
+      division: 'community',
+      title: 'Football boots — Size 8',
+      description: 'Good condition, used for one season.',
+      categorySlug: 'sports-outdoor',
+      listingType: 'physical_product',
+      condition: 'Good',
+      countryCode: 'NP',
+      province: 'Bagmati',
+      city: 'Kathmandu',
+      locality: 'Patan',
+      openToOtherOffers: false,
+      preferences: [],
+      guideStep: 99,
+      updatedAt: '',
+    });
+    expect(safeDraft.listingIntention).toBe('GIVE_AWAY');
+    expect(safeDraft.guideStep).toBe(7);
+
+    const cleanAuthEvent = sanitizeAnalyticsPayload({
+      authentication_method: 'email',
+      user_state: 'authenticated',
+      fullName: 'Secret User',
+      displayName: 'Secret',
+      oauthToken: 'secret-tok',
+      accessToken: 'secret-access',
+      email: 'user@example.com',
+    });
+    expect(cleanAuthEvent).toEqual({
+      authentication_method: 'email',
+      user_state: 'authenticated',
+    });
   });
 });

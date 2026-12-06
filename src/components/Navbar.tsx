@@ -23,16 +23,40 @@ import {
   LogOut,
   Clock,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useRegion } from '@/components/RegionContext';
+import { useAuth } from '@/components/AuthContext';
 import { trackEvent } from '@/lib/analytics/events';
 
 export function Navbar() {
   const pathname = usePathname();
   const { country, setModalOpen } = useRegion();
+  const { user, authReady, openAuthModal, signOut } = useAuth();
   const [exploreOpen, setExploreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    }
+    if (profileOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [profileOpen]);
+
+  const initials = user
+    ? user.displayName
+        .split(/\s+/)
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : '';
 
   return (
     <>
@@ -214,37 +238,117 @@ export function Navbar() {
               Start an Exchange
             </Link>
 
-            {/* Profile Icon Dropdown (No "My Account" text) */}
-            <div className="relative">
+            {/* Auth-Aware Profile Icon Dropdown — NEVER shows Logout to visitors */}
+            <div className="relative" ref={profileRef}>
               <button
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
-                aria-label="Profile menu"
+                aria-label={user ? `Account menu for ${user.displayName}` : 'Sign in or create account'}
                 aria-expanded={profileOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-[#0B1120] text-xs font-bold text-white shadow-sm transition hover:ring-2 hover:ring-[#FF5733]"
+                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-[#0B1120] text-xs font-bold text-white shadow-sm transition hover:ring-2 hover:ring-[#FF5733]"
               >
-                <User className="h-4 w-4" />
+                {!authReady ? (
+                  <User className="h-4 w-4 opacity-70" />
+                ) : user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : user ? (
+                  <span>{initials || 'BE'}</span>
+                ) : (
+                  <User className="h-4 w-4" />
+                )}
               </button>
 
-              {profileOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                  <div className="border-b border-slate-100 px-3 py-2">
-                    <p className="text-xs font-bold text-slate-900">Babbal Exchange Account</p>
-                    <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D9488]">
-                      <Sparkles className="h-3 w-3" /> Guest listing &amp; member portal
+              {profileOpen && authReady && !user && (
+                <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                  <div className="border-b border-slate-100 px-2 pb-2.5">
+                    <p className="font-display text-sm font-extrabold text-[#0B1120]">
+                      Welcome to Babbal!
                     </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Explore freely or sign in to save listings and manage offers.
+                    </p>
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        openAuthModal({ mode: 'signin', redirectTo: pathname });
+                      }}
+                      className="flex w-full items-center justify-center rounded-xl bg-[#0B1120] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-slate-800"
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        openAuthModal({ mode: 'signup', redirectTo: pathname });
+                      }}
+                      className="flex w-full items-center justify-center rounded-xl bg-[#FF5733] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-[#E64622]"
+                    >
+                      Create Your Account
+                    </button>
+                  </div>
+                  <div className="mt-2 border-t border-slate-100 pt-2 text-xs">
+                    <Link
+                      href="/explore"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      <Compass className="h-3.5 w-3.5 text-[#0D9488]" />
+                      Explore as Guest
+                    </Link>
+                    <Link
+                      href="/list"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      <PlusCircle className="h-3.5 w-3.5 text-[#FF5733]" />
+                      List What I Have
+                    </Link>
+                    <Link
+                      href="/how-it-works"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-slate-400" />
+                      How It Works
+                    </Link>
+                    <Link
+                      href="/legal"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
+                      Help &amp; Safety
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {profileOpen && authReady && user && (
+                <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-xs font-extrabold text-slate-900">
+                      {user.displayName}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">{user.email}</p>
                   </div>
                   <div className="py-1 text-xs">
                     {[
                       { href: '/profile', label: 'My Profile', icon: User },
                       { href: '/explore', label: 'My Listings', icon: Layers },
-                      { href: '/exchange', label: 'My Offers', icon: ArrowLeftRight },
+                      { href: '/exchange', label: 'My Exchange Offers', icon: ArrowLeftRight },
                       { href: '/matches', label: 'My Matches', icon: Sparkles },
-                      { href: '/exchange', label: 'Messages', icon: MessageSquare },
+                      { href: '/exchange', label: 'My Messages', icon: MessageSquare },
                       { href: '/exp', label: 'My ExP', icon: Award },
-                      { href: '/profile#vault', label: 'My Exchange Vault', icon: Layers },
-                      { href: '/profile', label: 'Settings', icon: Settings },
-                      { href: '/admin', label: 'Admin Panel', icon: ShieldCheck },
+                      { href: '/profile#settings', label: 'Account Settings', icon: Settings },
                     ].map((item) => {
                       const Icon = item.icon;
                       return (
@@ -263,10 +367,13 @@ export function Navbar() {
                   <div className="border-t border-slate-100 pt-1">
                     <button
                       type="button"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                      onClick={async () => {
+                        setProfileOpen(false);
+                        await signOut();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
                     >
-                      <LogOut className="h-3.5 w-3.5" /> Log Out
+                      <LogOut className="h-3.5 w-3.5" /> Sign Out
                     </button>
                   </div>
                 </div>
@@ -318,15 +425,26 @@ export function Navbar() {
             <ArrowLeftRight className="h-5 w-5" />
             <span>Offers</span>
           </Link>
-          <Link
-            href="/profile"
-            className={`flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium ${
-              pathname === '/profile' ? 'text-teal-600' : 'text-slate-500'
-            }`}
-          >
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
+          {user ? (
+            <Link
+              href="/profile"
+              className={`flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium ${
+                pathname === '/profile' ? 'text-teal-600' : 'text-slate-500'
+              }`}
+            >
+              <User className="h-5 w-5" />
+              <span>Profile</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAuthModal({ mode: 'signin', redirectTo: pathname })}
+              className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-slate-500"
+            >
+              <User className="h-5 w-5" />
+              <span>Sign In</span>
+            </button>
+          )}
         </div>
       </nav>
     </>

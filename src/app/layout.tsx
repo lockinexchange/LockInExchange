@@ -6,6 +6,10 @@ import { Footer } from '@/components/Footer';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { RegionProvider } from '@/components/RegionContext';
 import { RegionSelectorModal } from '@/components/RegionSelectorModal';
+import { AuthProvider } from '@/components/AuthContext';
+import { AuthModal } from '@/components/AuthModal';
+import { OnboardingModal } from '@/components/OnboardingModal';
+import { FirstVisitWelcomeBanner } from '@/components/FirstVisitWelcomeBanner';
 import { BRAND } from '@/lib/brand/config';
 
 const inter = Inter({
@@ -76,12 +80,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify([orgJsonLd, websiteJsonLd]) }}
         />
         <AnalyticsScripts />
-        <RegionProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <RegionSelectorModal />
-        </RegionProvider>
+        <AuthProvider>
+          <RegionProvider>
+            <Navbar />
+            <FirstVisitWelcomeBanner />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <RegionSelectorModal />
+            <AuthModal />
+            <OnboardingModal />
+          </RegionProvider>
+        </AuthProvider>
       </body>
     </html>
   );

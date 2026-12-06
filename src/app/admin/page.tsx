@@ -36,6 +36,7 @@ import { SchoolApplication, SchoolAppStatus } from '@/lib/schools/types';
 import { BRAND } from '@/lib/brand/config';
 import { AdminMarketingEngine } from '@/components/AdminMarketingEngine';
 import { AdminSchoolCrm } from '@/components/AdminSchoolCrm';
+import { AdminAuthDiagnostics } from '@/components/AdminAuthDiagnostics';
 
 type AdminTab = 'overview' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
 
@@ -1287,6 +1288,7 @@ export default function AdminDashboardPage() {
       {/* 6. AI AGENTS, RBAC & CHANGE PASSWORD */}
       {tab === 'security' && (
         <div className="space-y-6">
+          <AdminAuthDiagnostics />
           <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0B1120]">
               <KeyRound className="h-5 w-5 text-[#FF5733]" /> Change Super Admin Password

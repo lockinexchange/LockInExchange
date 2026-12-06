@@ -34,7 +34,46 @@ export type FunnelEventName =
   | 'school_application_submitted'
   | 'vault_submission_created'
   | 'ame_creative_saved_to_drive'
-  | 'ame_post_published';
+  | 'ame_post_published'
+  // Visitor, Auth & Onboarding funnel events
+  | 'sign_in_prompt_view'
+  | 'sign_in_method_selected'
+  | 'sign_in_started'
+  | 'sign_in_completed'
+  | 'sign_in_failed'
+  | 'sign_up_started'
+  | 'sign_up_completed'
+  | 'social_auth_started'
+  | 'social_auth_completed'
+  | 'account_linking_started'
+  | 'account_linking_completed'
+  | 'onboarding_started'
+  | 'onboarding_completed'
+  | 'onboarding_skipped'
+  // Interactive Listing Guide funnel events
+  | 'listing_guide_started'
+  | 'listing_guide_step_view'
+  | 'listing_guide_step_completed'
+  | 'listing_guide_skipped'
+  | 'listing_type_selected'
+  | 'listing_category_selected'
+  | 'listing_details_completed'
+  | 'listing_media_uploaded'
+  | 'exchange_preferences_selected'
+  | 'listing_location_completed'
+  | 'listing_preview_viewed'
+  | 'listing_draft_saved'
+  | 'listing_draft_resumed'
+  | 'listing_publication_started'
+  | 'listing_publication_completed'
+  | 'listing_publication_failed'
+  // Guest journey events
+  | 'guest_listing_selected'
+  | 'guest_contact_submitted'
+  | 'guest_contact_verified'
+  | 'guest_listing_created'
+  | 'guest_listing_claim_started'
+  | 'guest_listing_claim_completed';
 
 const FORBIDDEN_PII_KEYS = new Set([
   'email',
@@ -54,6 +93,11 @@ const FORBIDDEN_PII_KEYS = new Set([
   'lng',
   'latitude',
   'longitude',
+  'fullName',
+  'displayName',
+  'oauthToken',
+  'accessToken',
+  'refreshToken',
   'coordinates',
 ]);
 
