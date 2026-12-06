@@ -49,20 +49,34 @@ export async function GET(req: NextRequest) {
 
   const format = req.nextUrl.searchParams.get('format');
   const provinceFilter = req.nextUrl.searchParams.get('province');
+  const q = req.nextUrl.searchParams.get('q')?.trim() || '';
 
-  const [schoolsRes, emailsRes] = await Promise.all([
-    sbFetch('nepal_school_prospects?select=*&order=province.asc,district.asc,official_name.asc&limit=500'),
+  const filters: string[] = [];
+  if (provinceFilter && provinceFilter !== 'ALL') {
+    filters.push(`province=eq.${encodeURIComponent(provinceFilter)}`);
+  }
+  if (q) {
+    const safeQ = q.replace(/[(),*]/g, '');
+    filters.push(
+      `or=(official_name.ilike.*${encodeURIComponent(safeQ)}*,district.ilike.*${encodeURIComponent(safeQ)}*,municipality.ilike.*${encodeURIComponent(safeQ)}*,official_email.ilike.*${encodeURIComponent(safeQ)}*)`
+    );
+  }
+  const filterQuery = filters.length ? `&${filters.join('&')}` : '';
+  const limit = format === 'csv' ? 5000 : 250;
+
+  const [schoolsRes, emailsRes, rpcRes] = await Promise.all([
+    sbFetch(
+      `nepal_school_prospects?select=*${filterQuery}&order=official_email.asc.nullslast,priority.asc,province.asc,district.asc&limit=${limit}`
+    ),
     sbFetch('school_outreach_emails?select=*&order=created_at.desc&limit=50'),
+    sbFetch('rpc/get_nepal_school_coverage', { method: 'POST', body: '{}' }),
   ]);
 
   const schools: SchoolProspectRecord[] = schoolsRes.ok ? await schoolsRes.json() : [];
   const emails = emailsRes.ok ? await emailsRes.json() : [];
 
   if (format === 'csv') {
-    const subset = provinceFilter
-      ? schools.filter((s) => s.province === provinceFilter)
-      : schools;
-    const csv = schoolsToCsv(subset);
+    const csv = schoolsToCsv(schools);
     return new NextResponse(csv, {
       status: 200,
       headers: {
@@ -72,9 +86,61 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  let coverage = computeNepalCoverage(schools);
+  if (rpcRes.ok) {
+    const rpc = (await rpcRes.json()) as {
+      totalSchools?: number;
+      coveredProvinces?: number;
+      coveredDistricts?: number;
+      verifiedOfficialCount?: number;
+      withOfficialEmailCount?: number;
+      withOfficialPhoneCount?: number;
+      withWebsiteCount?: number;
+      withMappedCoordsCount?: number;
+      contactedCount?: number;
+      byProvince?: Record<
+        string,
+        {
+          covered_districts: number;
+          school_count: number;
+          verified_count: number;
+          with_email_count: number;
+          with_coords_count: number;
+        }
+      >;
+    };
+    if (typeof rpc.totalSchools === 'number') {
+      coverage = {
+        totalProvinces: ALL_NEPAL_PROVINCES.length,
+        coveredProvinces: rpc.coveredProvinces ?? coverage.coveredProvinces,
+        totalDistricts: 77,
+        coveredDistricts: rpc.coveredDistricts ?? coverage.coveredDistricts,
+        totalSchools: rpc.totalSchools,
+        verifiedOfficialCount: rpc.verifiedOfficialCount ?? 0,
+        withOfficialEmailCount: rpc.withOfficialEmailCount ?? 0,
+        withOfficialPhoneCount: rpc.withOfficialPhoneCount ?? 0,
+        withWebsiteCount: rpc.withWebsiteCount ?? 0,
+        withMappedCoordsCount: rpc.withMappedCoordsCount ?? 0,
+        contactedCount: rpc.contactedCount ?? 0,
+        byProvince: ALL_NEPAL_PROVINCES.map((prov) => {
+          const p = rpc.byProvince?.[prov];
+          return {
+            province: prov,
+            totalDistricts: NEPAL_PROVINCES_AND_DISTRICTS[prov].length,
+            coveredDistricts: p?.covered_districts ?? 0,
+            schoolCount: p?.school_count ?? 0,
+            verifiedCount: p?.verified_count ?? 0,
+            withEmailCount: p?.with_email_count ?? 0,
+            withCoordsCount: p?.with_coords_count ?? 0,
+          };
+        }),
+      };
+    }
+  }
+
   return NextResponse.json({
     schools,
-    coverage: computeNepalCoverage(schools),
+    coverage,
     emails,
     templates: SCHOOL_EMAIL_TEMPLATES,
     provinces: ALL_NEPAL_PROVINCES,

@@ -37,8 +37,9 @@ import { BRAND } from '@/lib/brand/config';
 import { AdminMarketingEngine } from '@/components/AdminMarketingEngine';
 import { AdminSchoolCrm } from '@/components/AdminSchoolCrm';
 import { AdminAuthDiagnostics } from '@/components/AdminAuthDiagnostics';
+import { AdminCmsManager } from '@/components/AdminCmsManager';
 
-type AdminTab = 'overview' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
+type AdminTab = 'overview' | 'cms' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
 
 interface AdminUser {
   id: string;
@@ -461,6 +462,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 text-xs font-bold">
         {[
           { id: 'overview', label: 'Overview & Performance' },
+          { id: 'cms', label: 'Homepage CMS' },
           { id: 'ame', label: 'Marketing Engine (AME)' },
           { id: 'school_crm', label: 'School CRM & SEO' },
           { id: 'listings', label: `Listings & Regions (${overview?.metrics.totalListings ?? 0})` },
@@ -716,6 +718,9 @@ export default function AdminDashboardPage() {
           </div>
         </section>
       )}
+
+      {/* 1b. HOMEPAGE CMS & DYNAMIC BANNERS */}
+      {tab === 'cms' && <AdminCmsManager />}
 
       {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
       {tab === 'school_crm' && <AdminSchoolCrm />}
@@ -1222,6 +1227,9 @@ export default function AdminDashboardPage() {
         </section>
       )}
 
+      {/* 1b. HOMEPAGE CMS & DYNAMIC BANNERS */}
+      {tab === 'cms' && <AdminCmsManager />}
+
       {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
       {tab === 'school_crm' && <AdminSchoolCrm />}
 
@@ -1281,6 +1289,9 @@ export default function AdminDashboardPage() {
           </div>
         </section>
       )}
+
+      {/* 1b. HOMEPAGE CMS & DYNAMIC BANNERS */}
+      {tab === 'cms' && <AdminCmsManager />}
 
       {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
       {tab === 'school_crm' && <AdminSchoolCrm />}

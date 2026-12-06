@@ -10,6 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
+import { getPublicCmsState } from '@/lib/cms/store';
 import { ListingCard } from '@/components/ListingCard';
 import { ExchangeInspirationWidget } from '@/components/ExchangeInspirationWidget';
 import { HeroSearchBar } from '@/components/HeroSearchBar';
@@ -58,17 +60,55 @@ const VISUAL_CATEGORIES = [
   },
 ];
 
-export default function HomePage() {
-  const activeListings = store.listings.filter((l) => l.status === 'active');
+export default async function HomePage() {
+  const [dbListings, cms] = await Promise.all([
+    listActiveDbListings(),
+    getPublicCmsState(),
+  ]);
+  const activeListings = dbListings ?? store.listings.filter((l) => l.status === 'active');
   const exchangeListings = activeListings
     .filter((l) => (l.listingIntention || 'EXCHANGE') === 'EXCHANGE')
     .slice(0, 6);
   const giveAwayListings = activeListings
     .filter((l) => l.listingIntention === 'GIVE_AWAY')
     .slice(0, 3);
+  const topBanners = cms.announcements.filter((a) => a.placement === 'homepage_top');
 
   return (
     <div className="space-y-20 pb-20">
+      {/* DYNAMIC CMS ANNOUNCEMENT BANNERS (Admin -> Public Live Sync) */}
+      {topBanners.length > 0 && (
+        <div className="space-y-2 bg-[#0B1120] px-4 pt-3">
+          {topBanners.map((b) => (
+            <div
+              key={b.id}
+              className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs ${
+                b.tone === 'coral'
+                  ? 'bg-[#FF5733] text-white'
+                  : b.tone === 'amber'
+                    ? 'bg-amber-400 text-slate-950'
+                    : b.tone === 'navy'
+                      ? 'bg-slate-800 text-white ring-1 ring-white/15'
+                      : 'bg-[#0D9488] text-white'
+              }`}
+            >
+              <div>
+                <span className="font-extrabold">{b.title}</span>{' '}
+                <span className="opacity-95">{b.body}</span>
+              </div>
+              {b.cta_label && b.cta_href && (
+                <Link
+                  href={b.cta_href}
+                  className="shrink-0 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#0B1120] hover:bg-white"
+                >
+                  {b.cta_label} →
+                </Link>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* 1. PREMIUM EDITORIAL HERO (Community & Everyday Exchange) */}
       <section className="relative overflow-hidden bg-[#0B1120] text-white">
         <div
@@ -87,17 +127,15 @@ export default function HomePage() {
         <div className="relative z-10 mx-auto max-w-5xl px-4 py-16 text-center sm:py-24 lg:py-28">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF5733] ring-1 ring-white/15">
             <span className="h-2 w-2 rounded-full bg-[#14B8A6]" />
-            MAKE EVERY EXCHANGE BABBAL
+            {cms.homepage.hero_badge}
           </div>
 
           <h1 className="font-display mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight leading-[1.08] sm:text-5xl lg:text-6xl">
-            Have This. Need That.{' '}
-            <span className="text-[#FF5733]">EXCHANGE it.</span>
+            {cms.homepage.hero_title}
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-lg">
-            Discover a better way to exchange useful things, share what you no longer need, and
-            connect with people who have what you are looking for.
+            {cms.homepage.hero_subtitle}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">

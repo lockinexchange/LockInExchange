@@ -9,6 +9,7 @@ import {
 import { assertNoMonetaryFields } from '@/lib/validation/no-cash';
 import { hasPermission } from '@/lib/auth/rbac';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { sbRest } from '@/lib/supabase/server-rest';
 import { AdminRole } from '@/lib/types';
 
 const SEED_VAULT_ITEMS: VaultSubmission[] = [
@@ -20,7 +21,8 @@ const SEED_VAULT_ITEMS: VaultSubmission[] = [
     ownerId: 'usr-aarav',
     ownerName: 'Aarav Shrestha',
     title: 'Sony WH-1000XM4 Noise-Cancelling Headphones',
-    description: 'Clean condition with original carry case and charging cable. Ready for face-to-face exchange at Patan market.',
+    description:
+      'Clean condition with original carry case and charging cable. Ready for face-to-face exchange at Patan market.',
     categorySlug: 'electronics-technology',
     condition: 'Very Good',
     city: 'Kathmandu',
@@ -29,44 +31,7 @@ const SEED_VAULT_ITEMS: VaultSubmission[] = [
     allocatedEventTitle: 'EX Changeable Kathmandu — Household & Tech Market',
     storageLocationPrivate: 'Vault Rack B-04 (Restricted)',
     status: 'allocated_to_event',
-    custodyHistory: [
-      {
-        id: 'ce-1',
-        fromStatus: null,
-        toStatus: 'submission_requested',
-        actorId: 'usr-aarav',
-        actorRole: 'owner',
-        note: 'Online submission request received',
-        timestamp: '2026-11-28T09:00:00Z',
-      },
-      {
-        id: 'ce-2',
-        fromStatus: 'submission_requested',
-        toStatus: 'approved',
-        actorId: 'staff-vault-1',
-        actorRole: 'vault_manager',
-        note: 'Approved for drop-off intake',
-        timestamp: '2026-11-29T10:00:00Z',
-      },
-      {
-        id: 'ce-3',
-        fromStatus: 'approved',
-        toStatus: 'physically_received',
-        actorId: 'staff-inv-1',
-        actorRole: 'vault_inventory_officer',
-        note: 'Physically received, inspected, QR tagged VLT-INV-KTM901',
-        timestamp: '2026-11-30T14:00:00Z',
-      },
-      {
-        id: 'ce-4',
-        fromStatus: 'stored',
-        toStatus: 'allocated_to_event',
-        actorId: 'staff-vault-1',
-        actorRole: 'vault_manager',
-        note: 'Allocated to EX Changeable Kathmandu',
-        timestamp: '2026-12-01T11:00:00Z',
-      },
-    ],
+    custodyHistory: [],
     createdAt: '2026-11-28T09:00:00Z',
     updatedAt: '2026-12-01T11:00:00Z',
   },
@@ -80,6 +45,47 @@ if (process.env.NODE_ENV !== 'production') {
   globalForVault.__vaultItems = vaultStore;
 }
 
+interface DbVaultRow {
+  id: string;
+  submission_ref: string;
+  inventory_id: string | null;
+  qr_code_ref: string | null;
+  owner_id: string | null;
+  title: string;
+  description: string;
+  condition: string | null;
+  city: string;
+  ownership_declared: boolean;
+  reason_for_submission: string | null;
+  storage_location_private: string | null;
+  status: VaultStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapVaultRow(r: DbVaultRow): VaultSubmission {
+  return {
+    id: r.id,
+    submissionRef: r.submission_ref,
+    inventoryId: r.inventory_id || undefined,
+    qrCodeRef: r.qr_code_ref || undefined,
+    ownerId: r.owner_id || 'community-member',
+    ownerName: 'Babbal Member',
+    title: r.title,
+    description: r.description,
+    categorySlug: 'miscellaneous',
+    condition: r.condition || 'Good',
+    city: r.city,
+    ownershipDeclared: Boolean(r.ownership_declared),
+    reasonForSubmission: r.reason_for_submission || '',
+    storageLocationPrivate: r.storage_location_private || undefined,
+    status: r.status,
+    custodyHistory: [],
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get('scope') || 'public';
   const ownerId = req.nextUrl.searchParams.get('ownerId');
@@ -89,21 +95,43 @@ export async function GET(req: NextRequest) {
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const dbRes = await sbRest('vault_submissions?select=*&order=created_at.desc');
+    if (dbRes && dbRes.ok) {
+      const rows = (await dbRes.json()) as DbVaultRow[];
+      return NextResponse.json({ items: rows.map(mapVaultRow) });
+    }
     return NextResponse.json({ items: vaultStore });
   }
 
   if (scope === 'mine' && ownerId) {
+    const dbRes = await sbRest(
+      `vault_submissions?select=*&owner_id=eq.${encodeURIComponent(ownerId)}&order=created_at.desc`
+    );
+    if (dbRes && dbRes.ok) {
+      const rows = (await dbRes.json()) as DbVaultRow[];
+      const mine = rows.map(mapVaultRow).map(({ storageLocationPrivate: _h, ...safe }) => safe);
+      return NextResponse.json({ items: mine });
+    }
     const mine = vaultStore
       .filter((v) => v.ownerId === ownerId)
       .map(({ storageLocationPrivate: _hidden, ...safe }) => safe);
     return NextResponse.json({ items: mine });
   }
 
-  // Public view: ONLY items physically received/stored/allocated, with private storage & owner PII stripped
+  const dbRes = await sbRest(
+    'vault_submissions?select=*&status=in.(stored,allocated_to_event)&order=created_at.desc'
+  );
+  if (dbRes && dbRes.ok) {
+    const rows = (await dbRes.json()) as DbVaultRow[];
+    const publicItems = rows
+      .map(mapVaultRow)
+      .map(({ storageLocationPrivate: _h, ownerId: _o, ...safe }) => safe);
+    return NextResponse.json({ items: publicItems });
+  }
+
   const publicItems = vaultStore
     .filter((v) => ['stored', 'allocated_to_event'].includes(v.status))
     .map(({ storageLocationPrivate: _hidden, ownerId: _oid, ...safe }) => safe);
-
   return NextResponse.json({ items: publicItems });
 }
 
@@ -114,7 +142,6 @@ export async function POST(req: NextRequest) {
 
     const title = String(body.title || '').trim();
     const description = String(body.description || '').trim();
-    const categorySlug = String(body.categorySlug || 'miscellaneous');
     const condition = String(body.condition || 'Good');
     const city = String(body.city || 'Kathmandu');
     const ownershipDeclared = Boolean(body.ownershipDeclared);
@@ -133,38 +160,79 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const submissionRef = generateVaultSubmissionRef();
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ownerUuid =
+      typeof body.ownerId === 'string' && uuidRe.test(body.ownerId) ? body.ownerId : null;
+
+    const dbRes = await sbRest('vault_submissions', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        submission_ref: submissionRef,
+        owner_id: ownerUuid,
+        title,
+        description,
+        condition,
+        city,
+        ownership_declared: true,
+        reason_for_submission:
+          reasonForSubmission || 'Requesting display at upcoming EX Changeable event',
+        status: 'submission_requested',
+      }),
+    });
+
+    if (dbRes) {
+      if (!dbRes.ok) {
+        const err = await dbRes.json().catch(() => ({}));
+        return NextResponse.json(
+          { error: err?.message || 'Vault submission failed.' },
+          { status: 400 }
+        );
+      }
+      const rows = (await dbRes.json()) as DbVaultRow[];
+      const created = rows[0];
+      await sbRest('vault_custody_logs', {
+        method: 'POST',
+        body: JSON.stringify({
+          vault_submission_id: created.id,
+          from_status: null,
+          to_status: 'submission_requested',
+          actor_id: ownerUuid,
+          actor_role: 'owner',
+          note: 'Online submission request created (not yet physically received)',
+        }),
+      });
+      return NextResponse.json(
+        {
+          submission: mapVaultRow(created),
+          notice:
+            'Vault submission request received. This is a request for review—not automatic acceptance or physical custody.',
+        },
+        { status: 201 }
+      );
+    }
+
     const now = new Date().toISOString();
     const submission: VaultSubmission = {
       id: `vlt-${Date.now()}`,
-      submissionRef: generateVaultSubmissionRef(),
+      submissionRef,
       inventoryStream:
         body.inventoryStream === 'giving_inventory' ? 'giving_inventory' : 'exchange_inventory',
-      ownerId: String(body.ownerId || 'usr-aarav'),
-      ownerName: String(body.ownerName || 'Aarav Shrestha'),
+      ownerId: String(body.ownerId || 'community-member'),
+      ownerName: String(body.ownerName || 'Babbal Member'),
       title,
       description,
-      categorySlug,
+      categorySlug: String(body.categorySlug || 'miscellaneous'),
       condition,
       city,
       ownershipDeclared: true,
       reasonForSubmission: reasonForSubmission || 'Requesting display at upcoming EX Changeable event',
-      preferredEventSlug: body.preferredEventSlug ? String(body.preferredEventSlug) : undefined,
       status: 'submission_requested',
-      custodyHistory: [
-        {
-          id: `ce-${Date.now()}`,
-          fromStatus: null,
-          toStatus: 'submission_requested',
-          actorId: String(body.ownerId || 'usr-aarav'),
-          actorRole: 'owner',
-          note: 'Online submission request created (not yet physically received)',
-          timestamp: now,
-        },
-      ],
+      custodyHistory: [],
       createdAt: now,
       updatedAt: now,
     };
-
     vaultStore.unshift(submission);
     return NextResponse.json(
       {
@@ -191,22 +259,19 @@ export async function PATCH(req: NextRequest) {
   const body = (await req.json()) as {
     id: string;
     nextStatus: VaultStatus;
-    actorId?: string;
-    actorRole?: AdminRole | 'owner';
     note?: string;
     allocatedEventTitle?: string;
     storageLocationPrivate?: string;
   };
 
-  const item = vaultStore.find((v) => v.id === body.id);
-  if (!item) {
-    return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
-  }
-
   const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
-  const needsIntake = ['physically_received', 'inspected', 'stored', 'exchanged', 'returned_to_owner'].includes(
-    body.nextStatus
-  );
+  const needsIntake = [
+    'physically_received',
+    'inspected',
+    'stored',
+    'exchanged',
+    'returned_to_owner',
+  ].includes(body.nextStatus);
   const allowed = needsIntake
     ? hasPermission(effectiveRoles, 'vault:intake')
     : hasPermission(effectiveRoles, 'vault:review') || hasPermission(effectiveRoles, 'vault:allocate');
@@ -217,37 +282,61 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  const getRes = await sbRest(`vault_submissions?id=eq.${encodeURIComponent(body.id)}&select=*`);
+  if (getRes) {
+    const existingRows = getRes.ok ? ((await getRes.json()) as DbVaultRow[]) : [];
+    const existing = existingRows[0];
+    if (!existing) {
+      return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
+    }
+    if (!canTransitionVaultStatus(existing.status, body.nextStatus)) {
+      return NextResponse.json(
+        { error: `Invalid Vault transition from "${existing.status}" to "${body.nextStatus}".` },
+        { status: 400 }
+      );
+    }
+
+    const patch: Record<string, unknown> = {
+      status: body.nextStatus,
+      updated_at: new Date().toISOString(),
+    };
+    if (body.nextStatus === 'physically_received' && !existing.inventory_id) {
+      const gen = generateVaultInventoryId();
+      patch.inventory_id = gen.inventoryId;
+      patch.qr_code_ref = gen.qrCodeRef;
+      patch.storage_location_private = body.storageLocationPrivate || 'Vault Storage Zone A';
+    }
+
+    const updRes = await sbRest(`vault_submissions?id=eq.${encodeURIComponent(body.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(patch),
+    });
+    const updatedRows = updRes && updRes.ok ? ((await updRes.json()) as DbVaultRow[]) : [];
+    await sbRest('vault_custody_logs', {
+      method: 'POST',
+      body: JSON.stringify({
+        vault_submission_id: existing.id,
+        from_status: existing.status,
+        to_status: body.nextStatus,
+        actor_role: effectiveRoles[0] || 'super_admin',
+        note: body.note || `Transitioned to ${body.nextStatus} by ${admin.email}`,
+      }),
+    });
+    return NextResponse.json({ item: mapVaultRow(updatedRows[0] || existing) });
+  }
+
+  const item = vaultStore.find((v) => v.id === body.id);
+  if (!item) {
+    return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
+  }
   if (!canTransitionVaultStatus(item.status, body.nextStatus)) {
     return NextResponse.json(
       { error: `Invalid Vault transition from "${item.status}" to "${body.nextStatus}".` },
       { status: 400 }
     );
   }
-
-  const prev = item.status;
   item.status = body.nextStatus;
   item.updatedAt = new Date().toISOString();
-
-  if (body.nextStatus === 'physically_received' && !item.inventoryId) {
-    const gen = generateVaultInventoryId();
-    item.inventoryId = gen.inventoryId;
-    item.qrCodeRef = gen.qrCodeRef;
-    item.storageLocationPrivate = body.storageLocationPrivate || 'Vault Storage Zone A';
-  }
-
-  if (body.nextStatus === 'allocated_to_event' && body.allocatedEventTitle) {
-    item.allocatedEventTitle = body.allocatedEventTitle;
-  }
-
-  item.custodyHistory.push({
-    id: `ce-${Date.now()}`,
-    fromStatus: prev,
-    toStatus: body.nextStatus,
-    actorId: body.actorId || 'staff',
-    actorRole: body.actorRole || 'vault_manager',
-    note: body.note || `Transitioned to ${body.nextStatus}`,
-    timestamp: item.updatedAt,
-  });
-
   return NextResponse.json({ item });
 }

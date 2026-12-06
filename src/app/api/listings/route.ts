@@ -8,6 +8,9 @@ import {
 } from '@/lib/validation/no-cash';
 import { checkRateLimit, verifyCaptchaToken } from '@/lib/security/rate-limit';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { generateGuestToken } from '@/lib/auth/guest-token';
+import { sbRest } from '@/lib/supabase/server-rest';
+import { listActiveDbListings, resolveCategoryUuid } from '@/lib/data/db-listings';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -16,6 +19,11 @@ export async function GET(req: NextRequest) {
   const category = searchParams.get('category');
   const intention = searchParams.get('intention');
   const city = searchParams.get('city')?.toLowerCase().trim() || '';
+
+  const dbListings = await listActiveDbListings({ q, division, category, intention, city });
+  if (dbListings !== null) {
+    return NextResponse.json({ listings: dbListings, total: dbListings.length });
+  }
 
   const filtered = store.listings.filter((l) => {
     if (l.status !== 'active') return false;
@@ -60,6 +68,65 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Bot verification failed' }, { status: 403 });
       }
 
+      const catId = await resolveCategoryUuid(parsed.data.categorySlug);
+      if (catId) {
+        const { rawToken, tokenHash } = generateGuestToken();
+        const tokRes = await sbRest('guest_tokens', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            token_hash: tokenHash,
+            contact_email: parsed.data.contactEmail || null,
+            contact_phone: parsed.data.contactPhone || null,
+            preferred_channel: parsed.data.preferredChannel,
+          }),
+        });
+        const tokRows = tokRes && tokRes.ok ? ((await tokRes.json()) as Array<{ id: string }>) : [];
+        const guestTokenId = tokRows[0]?.id || null;
+
+        const insRes = await sbRest('listings', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            guest_token_id: guestTokenId,
+            division: parsed.data.division,
+            listing_intention: parsed.data.listingIntention,
+            giveaway_allocation_method: parsed.data.giveawayAllocationMethod || null,
+            collection_instructions: parsed.data.collectionInstructions || null,
+            custody_status: 'NOT_APPLICABLE',
+            title: parsed.data.title,
+            description: parsed.data.description,
+            category_id: catId,
+            listing_type: parsed.data.listingType,
+            condition: parsed.data.condition,
+            specifications: {},
+            country_code: parsed.data.countryCode,
+            province: parsed.data.province || null,
+            city: parsed.data.city,
+            locality: parsed.data.locality || null,
+            availability: parsed.data.availability || null,
+            open_to_other_offers: parsed.data.openToOtherOffers,
+            excluded_preferences: parsed.data.excludedPreferences || null,
+            status: 'active',
+          }),
+        });
+        if (insRes && insRes.ok) {
+          const rows = (await insRes.json()) as Array<{ id: string; title: string }>;
+          const created = rows[0];
+          return NextResponse.json(
+            {
+              listing: { id: created.id, title: created.title, isGuestListing: true },
+              guestNotice:
+                parsed.data.preferredChannel === 'email' && parsed.data.contactEmail
+                  ? 'Listing published permanently. Save your private management link securely.'
+                  : 'Listing published permanently. Save your private management link securely (SMS delivery is not active).',
+              managementLinkPreview: `/guest/manage?listingId=${created.id}&token=${rawToken}`,
+            },
+            { status: 201 }
+          );
+        }
+      }
+
       const cat = INITIAL_CATEGORIES.find((c) => c.slug === parsed.data.categorySlug);
       const { listing, rawManagementToken } = store.createGuestListing(
         {
@@ -93,14 +160,10 @@ export async function POST(req: NextRequest) {
         }
       );
 
-      // Note: In production, rawManagementToken is sent ONLY via private email, never returned in public listing feeds.
       return NextResponse.json(
         {
           listing,
-          guestNotice:
-            parsed.data.preferredChannel === 'email' && parsed.data.contactEmail
-              ? 'Listing published. A private management link has been dispatched to your email.'
-              : 'Listing published. Save your private management link securely (SMS delivery is not active).',
+          guestNotice: 'Listing published. Save your private management link securely.',
           managementLinkPreview: `/guest/manage?listingId=${listing.id}&token=${rawManagementToken}`,
         },
         { status: 201 }
@@ -115,13 +178,50 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ownerUuid =
+      typeof body.ownerId === 'string' && uuidRe.test(body.ownerId) ? body.ownerId : null;
+    const catId = await resolveCategoryUuid(parsed.data.categorySlug);
+
+    if (catId) {
+      const insRes = await sbRest('listings', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          owner_id: ownerUuid,
+          division: parsed.data.division,
+          listing_intention: parsed.data.listingIntention,
+          giveaway_allocation_method: parsed.data.giveawayAllocationMethod || null,
+          collection_instructions: parsed.data.collectionInstructions || null,
+          custody_status: 'NOT_APPLICABLE',
+          title: parsed.data.title,
+          description: parsed.data.description,
+          category_id: catId,
+          listing_type: parsed.data.listingType,
+          condition: parsed.data.condition,
+          specifications: {},
+          country_code: parsed.data.countryCode,
+          province: parsed.data.province || null,
+          city: parsed.data.city,
+          locality: parsed.data.locality || null,
+          availability: parsed.data.availability || null,
+          open_to_other_offers: parsed.data.openToOtherOffers,
+          excluded_preferences: parsed.data.excludedPreferences || null,
+          status: 'active',
+        }),
+      });
+      if (insRes && insRes.ok) {
+        const rows = (await insRes.json()) as Array<{ id: string; title: string }>;
+        return NextResponse.json({ listing: rows[0] }, { status: 201 });
+      }
+    }
+
     const ownerId = typeof body.ownerId === 'string' && body.ownerId ? body.ownerId : 'usr-demo';
     const ownerDisplayName =
       typeof body.ownerDisplayName === 'string' && body.ownerDisplayName
         ? body.ownerDisplayName
-        : 'Demo Exchanger';
+        : 'Babbal Member';
     const cat = INITIAL_CATEGORIES.find((c) => c.slug === parsed.data.categorySlug);
-
     const newListing = {
       id: `lst-${Date.now()}`,
       ownerId,
@@ -152,7 +252,6 @@ export async function POST(req: NextRequest) {
       viewCount: 0,
       createdAt: new Date().toISOString(),
     };
-
     store.listings.unshift(newListing);
     return NextResponse.json({ listing: newListing }, { status: 201 });
   } catch (err) {
@@ -169,10 +268,28 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
+    const listingId = String(body.listingId || '');
+    const targetIntention = body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE';
+
+    const dbRes = await sbRest(`listings?id=eq.${encodeURIComponent(listingId)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        listing_intention: targetIntention,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (dbRes && dbRes.ok) {
+      const rows = (await dbRes.json()) as Array<Record<string, unknown>>;
+      if (rows[0]) {
+        return NextResponse.json({ listing: rows[0] });
+      }
+    }
+
     const updated = store.switchListingIntention({
-      listingId: String(body.listingId || ''),
+      listingId,
       actorId: String(body.actorId || admin.email),
-      targetIntention: body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE',
+      targetIntention,
       preferences: Array.isArray(body.preferences) ? body.preferences : undefined,
       giveawayAllocationMethod: body.giveawayAllocationMethod as
         | 'first_come_first_served'
