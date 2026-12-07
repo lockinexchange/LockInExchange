@@ -45,7 +45,7 @@ interface DbListingRow {
 }
 
 const LISTING_SELECT =
-  '*,categories(slug,name_en),listing_media(url,sort_order),listing_preferences(slot_number,target_title,description,categories(slug))';
+  '*,categories:categories!listings_category_id_fkey(slug,name_en),listing_media(url,sort_order),listing_preferences(slot_number,target_title,description,categories:categories!listing_preferences_category_id_fkey(slug))';
 
 export function mapDbListingRow(r: DbListingRow): Listing {
   const catSlug = r.categories?.slug || 'miscellaneous';
