@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
         country_code: 'NP',
         capacity: Math.max(20, Number(body.capacity || 150)),
         is_official: false,
-        approval_status: 'pending_review',
+        approval_status: 'pending',
         impact_metrics: { registeredCount: 0 },
       }),
     });
