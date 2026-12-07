@@ -88,6 +88,7 @@ export async function POST(req: NextRequest) {
     }
     revalidatePath('/');
     revalidatePath('/explore');
+    revalidatePath('/ex-changeable');
     const rows = await res.json();
     return NextResponse.json({ ok: true, announcement: rows[0] }, { status: 201 });
   }
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
     }
     revalidatePath('/');
     revalidatePath('/explore');
+    revalidatePath('/ex-changeable');
     const rows = await res.json();
     return NextResponse.json({ ok: true, announcement: rows[0] });
   }
@@ -129,5 +131,6 @@ export async function DELETE(req: NextRequest) {
   }
   revalidatePath('/');
   revalidatePath('/explore');
+  revalidatePath('/ex-changeable');
   return NextResponse.json({ ok: true });
 }

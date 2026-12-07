@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { Users } from 'lucide-react';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
 import { ListingCard } from '@/components/ListingCard';
 
 export const dynamic = 'force-dynamic';
 
-export default function CommunityExchangePage() {
-  const listings = store.listings.filter((l) => l.division === 'community' && l.status === 'active');
+export default async function CommunityExchangePage() {
+  const dbListings = await listActiveDbListings({ division: 'community' });
+  const listings =
+    dbListings ?? store.listings.filter((l) => l.division === 'community' && l.status === 'active');
   const communities = store.communities.filter((c) => c.division === 'community');
 
   return (
@@ -20,7 +23,7 @@ export default function CommunityExchangePage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-teal-100">
           Built for individuals, families, students, and freelancers. Join interest-based EX
-          communities and earn EXs for every completed exchange.
+          communities and earn ExP for every completed exchange.
         </p>
       </div>
 

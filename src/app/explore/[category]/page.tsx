@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
 import { ListingCard } from '@/components/ListingCard';
 import { BRAND } from '@/lib/brand/config';
 
@@ -34,9 +35,9 @@ export default async function CategoryLandingPage({
   const cat = INITIAL_CATEGORIES.find((c) => c.slug === category);
   if (!cat) notFound();
 
-  const listings = store.listings.filter(
-    (l) => l.status === 'active' && l.categorySlug === cat.slug
-  );
+  const dbListings = await listActiveDbListings({ category: cat.slug });
+  const listings =
+    dbListings ?? store.listings.filter((l) => l.status === 'active' && l.categorySlug === cat.slug);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-8">

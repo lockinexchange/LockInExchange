@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCountryBySlug } from '@/lib/regions/config';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
 import { ListingCard } from '@/components/ListingCard';
 import { BRAND } from '@/lib/brand/config';
 
@@ -33,7 +34,9 @@ export default async function RegionalGiveAwayPage({
   const cfg = getCountryBySlug(country);
   if (!cfg) notFound();
 
-  const listings = store.listings.filter(
+  const dbListings = await listActiveDbListings({ intention: 'GIVE_AWAY' });
+  const pool = dbListings ?? store.listings;
+  const listings = pool.filter(
     (l) =>
       l.status === 'active' &&
       l.countryCode.toUpperCase() === cfg.code &&

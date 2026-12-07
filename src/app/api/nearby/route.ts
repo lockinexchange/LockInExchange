@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
 import { queryNearbyListings } from '@/lib/geo/nearby';
 import { DistanceUnit, getCountryByCode } from '@/lib/regions/config';
 
@@ -25,8 +26,9 @@ export async function GET(req: NextRequest) {
       ? { north, south, east, west }
       : undefined;
 
+  const dbListings = await listActiveDbListings();
   const items = queryNearbyListings({
-    listings: store.listings,
+    listings: dbListings ?? store.listings,
     centerLat,
     centerLng,
     radiusKm: Number.isNaN(radiusKm) ? 25 : radiusKm,

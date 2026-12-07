@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { store } from '@/lib/data/store';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import {
@@ -10,7 +11,11 @@ import { checkRateLimit, verifyCaptchaToken } from '@/lib/security/rate-limit';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
 import { generateGuestToken } from '@/lib/auth/guest-token';
 import { sbRest } from '@/lib/supabase/server-rest';
-import { listActiveDbListings, resolveCategoryUuid } from '@/lib/data/db-listings';
+import {
+  listActiveDbListings,
+  resolveCategoryUuid,
+  saveDbListingExtras,
+} from '@/lib/data/db-listings';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -113,6 +118,11 @@ export async function POST(req: NextRequest) {
         if (insRes && insRes.ok) {
           const rows = (await insRes.json()) as Array<{ id: string; title: string }>;
           const created = rows[0];
+          await saveDbListingExtras(created.id, parsed.data.mediaUrls, parsed.data.preferences);
+          revalidatePath('/');
+          revalidatePath('/explore');
+          revalidatePath('/community-exchange');
+          revalidatePath('/business-exchange');
           return NextResponse.json(
             {
               listing: { id: created.id, title: created.title, isGuestListing: true },
@@ -212,6 +222,11 @@ export async function POST(req: NextRequest) {
       });
       if (insRes && insRes.ok) {
         const rows = (await insRes.json()) as Array<{ id: string; title: string }>;
+        await saveDbListingExtras(rows[0].id, parsed.data.mediaUrls, parsed.data.preferences);
+        revalidatePath('/');
+        revalidatePath('/explore');
+        revalidatePath('/community-exchange');
+        revalidatePath('/business-exchange');
         return NextResponse.json({ listing: rows[0] }, { status: 201 });
       }
     }
@@ -269,22 +284,35 @@ export async function PATCH(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
     const listingId = String(body.listingId || '');
-    const targetIntention = body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE';
+    const patchFields: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (body.targetIntention === 'GIVE_AWAY' || body.targetIntention === 'EXCHANGE') {
+      patchFields.listing_intention = body.targetIntention;
+    }
+    if (
+      typeof body.status === 'string' &&
+      ['active', 'paused', 'completed', 'removed', 'suspended'].includes(body.status)
+    ) {
+      patchFields.status = body.status;
+    }
 
     const dbRes = await sbRest(`listings?id=eq.${encodeURIComponent(listingId)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        listing_intention: targetIntention,
-        updated_at: new Date().toISOString(),
-      }),
+      body: JSON.stringify(patchFields),
     });
     if (dbRes && dbRes.ok) {
       const rows = (await dbRes.json()) as Array<Record<string, unknown>>;
       if (rows[0]) {
+        revalidatePath('/');
+        revalidatePath('/explore');
+        revalidatePath(`/listings/${listingId}`);
         return NextResponse.json({ listing: rows[0] });
       }
     }
+
+    const targetIntention = body.targetIntention === 'GIVE_AWAY' ? 'GIVE_AWAY' : 'EXCHANGE';
 
     const updated = store.switchListingIntention({
       listingId,

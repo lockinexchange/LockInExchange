@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
 import { BRAND } from '@/lib/brand/config';
 import { GLOBAL_COUNTRIES } from '@/lib/regions/config';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = BRAND.url;
   const staticRoutes = [
     '',
@@ -29,9 +30,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     `/${c.slug}/give-away`,
   ]);
   const categoryRoutes = INITIAL_CATEGORIES.map((c) => `/explore/${c.slug}`);
-  const listingRoutes = store.listings
-    .filter((l) => l.status === 'active')
-    .map((l) => `/listings/${l.id}`);
+  const dbListings = await listActiveDbListings();
+  const activePool = dbListings ?? store.listings.filter((l) => l.status === 'active');
+  const listingRoutes = activePool.map((l) => `/listings/${l.id}`);
 
   return [...staticRoutes, ...regionalRoutes, ...categoryRoutes, ...listingRoutes].map((route) => ({
     url: `${baseUrl}${route}`,

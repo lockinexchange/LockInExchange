@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeftRight, Bookmark, CheckCircle2, Flag, Gift } from 'lucide-react';
 import { ListingIntention } from '@/lib/types';
+import { useAuth } from '@/components/AuthContext';
 
 export function ListingDetailActions({
   listingId,
@@ -12,8 +13,10 @@ export function ListingDetailActions({
   listingId: string;
   intention: ListingIntention;
 }) {
+  const { user, openAuthModal } = useAuth();
   const [saved, setSaved] = useState(false);
   const [reported, setReported] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [note, setNote] = useState('');
   const [giveawayStatus, setGiveawayStatus] = useState<string | null>(null);
   const [giveawayErr, setGiveawayErr] = useState<string | null>(null);
@@ -45,6 +48,10 @@ export function ListingDetailActions({
 
   async function submitGiveawayRequest(e: React.FormEvent) {
     e.preventDefault();
+    if (!user) {
+      openAuthModal({ mode: 'signin', redirectTo: `/listings/${listingId}` });
+      return;
+    }
     setGiveawayErr(null);
     setGiveawayStatus(null);
     setSubmitting(true);
@@ -54,8 +61,8 @@ export function ListingDetailActions({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           listingId,
-          requesterId: 'usr-maya',
-          requesterName: 'Maya Gurung',
+          requesterId: user.id,
+          requesterName: user.displayName,
           note,
         }),
       });
@@ -124,12 +131,29 @@ export function ListingDetailActions({
 
         <button
           type="button"
-          onClick={() => setReported(true)}
-          disabled={reported}
+          onClick={async () => {
+            if (reported || reporting) return;
+            setReporting(true);
+            try {
+              const res = await fetch('/api/reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  resourceType: 'listing',
+                  resourceId: listingId,
+                  reason: 'Flagged by public visitor on listing detail page',
+                }),
+              });
+              if (res.ok) setReported(true);
+            } finally {
+              setReporting(false);
+            }
+          }}
+          disabled={reported || reporting}
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 font-bold text-slate-600 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
         >
           <Flag className="h-3.5 w-3.5" />
-          {reported ? 'Reported to Mods' : 'Report Listing'}
+          {reported ? 'Reported to Mods' : reporting ? 'Reporting...' : 'Report Listing'}
         </button>
       </div>
     </div>

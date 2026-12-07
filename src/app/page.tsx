@@ -17,6 +17,7 @@ import { ExchangeInspirationWidget } from '@/components/ExchangeInspirationWidge
 import { HeroSearchBar } from '@/components/HeroSearchBar';
 import { SignatureExchangeMotion } from '@/components/SignatureExchangeMotion';
 import { HomepageNearbySection } from '@/components/HomepageNearbySection';
+import { CmsBannerList } from '@/components/CmsBannerStrip';
 import { BRAND } from '@/lib/brand/config';
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +74,7 @@ export default async function HomePage() {
     .filter((l) => l.listingIntention === 'GIVE_AWAY')
     .slice(0, 3);
   const topBanners = cms.announcements.filter((a) => a.placement === 'homepage_top');
+  const midBanners = cms.announcements.filter((a) => a.placement === 'homepage_section');
 
   return (
     <div className="space-y-20 pb-20">
@@ -140,17 +142,17 @@ export default async function HomePage() {
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              href="/explore"
+              href={cms.homepage.secondary_cta_href || '/explore'}
               className="inline-flex items-center gap-2 rounded-xl bg-[#FF5733] px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg shadow-[#FF5733]/25 transition hover:bg-[#E64622]"
             >
-              Find What I Need
+              {cms.homepage.secondary_cta_label || 'Find What I Need'}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/list"
+              href={cms.homepage.primary_cta_href || '/list'}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-[#0B1120] shadow-lg transition hover:bg-slate-100"
             >
-              Offer What I Have
+              {cms.homepage.primary_cta_label || 'Offer What I Have'}
             </Link>
           </div>
 
@@ -162,6 +164,13 @@ export default async function HomePage() {
           </p>
         </div>
       </section>
+
+      {/* DYNAMIC CMS MID-SECTION BANNERS (Admin -> Public Live Sync) */}
+      {midBanners.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4">
+          <CmsBannerList banners={midBanners} />
+        </section>
+      )}
 
       {/* 2. VISUAL CATEGORY DISCOVERY */}
       <section className="mx-auto max-w-7xl px-4">

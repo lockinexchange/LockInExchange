@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Archive,
@@ -12,16 +12,63 @@ import {
   ShieldAlert,
   Users,
 } from 'lucide-react';
-import { store } from '@/lib/data/store';
 import { trackEvent } from '@/lib/analytics/events';
 import { BRAND } from '@/lib/brand/config';
+import { ClientCmsBannerStrip } from '@/components/CmsBannerStrip';
+
+interface PublicEvent {
+  id: string;
+  title: string;
+  edition: string;
+  description: string;
+  eventDate: string;
+  venue: string;
+  city: string;
+  capacity: number;
+  registeredCount: number;
+  isOfficial: boolean;
+}
+
+interface PublicApprovedSchool {
+  id: string;
+  schoolName: string;
+  schoolType: string;
+  city: string;
+  estimatedStudents: number;
+  proposedActivities: string;
+  status: string;
+}
 
 export default function ExChangeablePage() {
+  const [events, setEvents] = useState<PublicEvent[]>([]);
+  const [approvedSchools, setApprovedSchools] = useState<PublicApprovedSchool[]>([]);
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
   const [showProposalForm, setShowProposalForm] = useState(false);
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalCity, setProposalCity] = useState('');
-  const [proposalSubmitted, setProposalSubmitted] = useState(false);
+  const [proposalNotice, setProposalNotice] = useState<string | null>(null);
+  const [proposalError, setProposalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('babbal_registered_events');
+      if (saved) setRegisteredIds(JSON.parse(saved));
+    } catch {
+      // ignore
+    }
+    fetch('/api/events', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.events) setEvents(d.events);
+      })
+      .catch(() => {});
+    fetch('/api/school-applications', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.schools) setApprovedSchools(d.schools);
+      })
+      .catch(() => {});
+  }, []);
 
   // School Campaign Application state
   const [showSchoolForm, setShowSchoolForm] = useState(false);
@@ -36,19 +83,48 @@ export default function ExChangeablePage() {
   const [schoolNotice, setSchoolNotice] = useState<string | null>(null);
   const [schoolError, setSchoolError] = useState<string | null>(null);
 
-  function handleRegister(eventId: string, eventTitle: string) {
-    if (!registeredIds.includes(eventId)) {
-      setRegisteredIds((prev) => [...prev, eventId]);
+  async function handleRegister(eventId: string, eventTitle: string) {
+    if (registeredIds.includes(eventId)) return;
+    const res = await fetch('/api/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId, action: 'register' }),
+    });
+    if (res.ok) {
+      const next = [...registeredIds, eventId];
+      setRegisteredIds(next);
+      try {
+        localStorage.setItem('babbal_registered_events', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      setEvents((prev) =>
+        prev.map((ev) =>
+          ev.id === eventId ? { ...ev, registeredCount: ev.registeredCount + 1 } : ev
+        )
+      );
       trackEvent('event_registration', { eventId, eventTitle });
     }
   }
 
-  function submitEventProposal(e: React.FormEvent) {
+  async function submitEventProposal(e: React.FormEvent) {
     e.preventDefault();
+    setProposalError(null);
+    setProposalNotice(null);
     if (!proposalTitle.trim() || !proposalCity.trim()) return;
-    setProposalSubmitted(true);
-    setProposalTitle('');
-    setProposalCity('');
+    const res = await fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: proposalTitle.trim(), city: proposalCity.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setProposalError(data.error || 'Could not submit event proposal.');
+    } else {
+      setProposalNotice(data.notice || 'Proposal saved to the Event Moderation Queue!');
+      setProposalTitle('');
+      setProposalCity('');
+    }
   }
 
   async function submitSchoolApplication(e: React.FormEvent) {
@@ -85,6 +161,7 @@ export default function ExChangeablePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-12">
+      <ClientCmsBannerStrip placement="schools_banner" />
       {/* Hero */}
       <div className="rounded-3xl bg-teal-50 p-8 ring-1 ring-teal-200 sm:p-10">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-800">
@@ -136,9 +213,14 @@ export default function ExChangeablePage() {
             All community-proposed events require Event Manager review and safety verification
             before public publication.
           </p>
-          {proposalSubmitted ? (
+          {proposalError && (
+            <div className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">
+              {proposalError}
+            </div>
+          )}
+          {proposalNotice ? (
             <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4" /> Proposal submitted to the Event Moderation Queue!
+              <CheckCircle2 className="h-4 w-4" /> {proposalNotice}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
@@ -173,7 +255,7 @@ export default function ExChangeablePage() {
           Upcoming EX Changeable Events
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
-          {store.events.map((ev) => {
+          {events.map((ev) => {
             const isRegistered = registeredIds.includes(ev.id);
             return (
               <article
@@ -202,7 +284,7 @@ export default function ExChangeablePage() {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-teal-600" />
-                      {ev.registeredCount + (isRegistered ? 1 : 0)} / {ev.capacity} registered
+                      {ev.registeredCount} / {ev.capacity} registered
                     </span>
                   </div>
                 </div>
@@ -353,6 +435,36 @@ export default function ExChangeablePage() {
               Submit School Application
             </button>
           </form>
+        )}
+
+        {/* Recognised EX Changeable Schools (Admin-Approved Public Showcase) */}
+        {approvedSchools.length > 0 && (
+          <div className="space-y-3 pt-2">
+            <h3 className="text-sm font-extrabold uppercase tracking-wider text-amber-900">
+              Recognised EX Changeable Schools ({approvedSchools.length})
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {approvedSchools.map((s) => (
+                <div
+                  key={s.id}
+                  className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-slate-900">{s.schoolName}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                      Recognised
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {s.schoolType} · {s.city}
+                  </p>
+                  {s.proposedActivities && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{s.proposedActivities}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
         <div className="rounded-2xl border border-red-200 bg-red-50 p-5 space-y-2">

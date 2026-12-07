@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { store } from '@/lib/data/store';
+import { getDbListingById, listActiveDbListings } from '@/lib/data/db-listings';
 import { ListingCard } from '@/components/ListingCard';
 import { ListingDetailActions } from '@/components/ListingDetailActions';
 import { BRAND } from '@/lib/brand/config';
@@ -23,7 +24,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const listing = store.listings.find((l) => l.id === id);
+  const listing =
+    (await getDbListingById(id)) ?? store.listings.find((l) => l.id === id && l.status === 'active');
   if (!listing) return { title: 'Listing Not Found', robots: { index: false } };
 
   const wants = listing.preferences.map((p) => p.targetTitle).join(', ');
@@ -45,10 +47,13 @@ export default async function ListingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const listing = store.listings.find((l) => l.id === id && l.status === 'active');
+  const [dbListing, dbAll] = await Promise.all([getDbListingById(id), listActiveDbListings()]);
+  const listing =
+    dbListing ?? store.listings.find((l) => l.id === id && l.status === 'active');
   if (!listing) notFound();
 
-  const related = store.listings
+  const pool = dbAll ?? store.listings;
+  const related = pool
     .filter((l) => l.id !== listing.id && l.status === 'active')
     .slice(0, 3);
 

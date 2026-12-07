@@ -1,12 +1,21 @@
 import Link from 'next/link';
 import { Building2, CheckCircle2 } from 'lucide-react';
 import { store } from '@/lib/data/store';
+import { listActiveDbListings } from '@/lib/data/db-listings';
+import { sbRest } from '@/lib/supabase/server-rest';
 import { ListingCard } from '@/components/ListingCard';
 
 export const dynamic = 'force-dynamic';
 
-export default function BusinessExchangePage() {
-  const listings = store.listings.filter((l) => l.division === 'business' && l.status === 'active');
+export default async function BusinessExchangePage() {
+  const [dbListings, bizRes] = await Promise.all([
+    listActiveDbListings({ division: 'business' }),
+    sbRest('business_profiles?select=id&verification_status=eq.verified'),
+  ]);
+  const listings =
+    dbListings ?? store.listings.filter((l) => l.division === 'business' && l.status === 'active');
+  const verifiedBusinessCount =
+    bizRes && bizRes.ok ? ((await bizRes.json()) as Array<{ id: string }>).length : 0;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-10">
@@ -34,7 +43,7 @@ export default function BusinessExchangePage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-semibold text-slate-500">Verified Businesses</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">42</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900">{verifiedBusinessCount}</p>
           <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
             <CheckCircle2 className="h-3.5 w-3.5" /> KYB Verification Workflow Active
           </p>

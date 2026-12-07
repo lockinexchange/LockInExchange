@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Bookmark,
   LayoutGrid,
@@ -12,20 +13,38 @@ import {
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { Listing } from '@/lib/types';
 import { ListingCard } from '@/components/ListingCard';
+import { ClientCmsBannerStrip } from '@/components/CmsBannerStrip';
 
-export default function ExplorePage() {
+function ExploreContent() {
+  const searchParams = useSearchParams();
   const [listings, setListings] = useState<Listing[]>([]);
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
-  const [division, setDivision] = useState('');
-  const [intention, setIntention] = useState<'' | 'EXCHANGE' | 'GIVE_AWAY'>('');
+  const [q, setQ] = useState(() => searchParams.get('q') || '');
+  const [category, setCategory] = useState(() => searchParams.get('category') || '');
+  const [division, setDivision] = useState(() => searchParams.get('division') || '');
+  const [intention, setIntention] = useState<'' | 'EXCHANGE' | 'GIVE_AWAY'>(() => {
+    const raw = searchParams.get('intention');
+    return raw === 'EXCHANGE' || raw === 'GIVE_AWAY' ? raw : '';
+  });
   const [condition, setCondition] = useState('');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(() => searchParams.get('city') || '');
   const [sortBy, setSortBy] = useState<'newest' | 'popular'>('newest');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [savedOnly, setSavedOnly] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const nextQ = searchParams.get('q');
+    const nextCat = searchParams.get('category');
+    const nextDiv = searchParams.get('division');
+    const nextInt = searchParams.get('intention');
+    const nextCity = searchParams.get('city');
+    if (nextQ !== null) setQ(nextQ);
+    if (nextCat !== null) setCategory(nextCat);
+    if (nextDiv !== null) setDivision(nextDiv);
+    if (nextInt === 'EXCHANGE' || nextInt === 'GIVE_AWAY') setIntention(nextInt);
+    if (nextCity !== null) setCity(nextCity);
+  }, [searchParams]);
 
   useEffect(() => {
     try {
@@ -66,6 +85,7 @@ export default function ExplorePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
+      <ClientCmsBannerStrip placement="explore_top" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF5733]">
@@ -253,5 +273,19 @@ export default function ExplorePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-12 text-xs text-slate-500">
+          Loading Babbal Exchange catalog…
+        </div>
+      }
+    >
+      <ExploreContent />
+    </Suspense>
   );
 }

@@ -158,6 +158,38 @@ export function AdminCmsManager() {
               className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-xs font-normal"
             />
           </label>
+          <label className="text-xs font-bold text-slate-700">
+            Primary Highlight CTA Label
+            <input
+              value={homepage.secondary_cta_label}
+              onChange={(e) => setHomepage({ ...homepage, secondary_cta_label: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold text-slate-700">
+            Primary Highlight CTA Link
+            <input
+              value={homepage.secondary_cta_href}
+              onChange={(e) => setHomepage({ ...homepage, secondary_cta_href: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold text-slate-700">
+            Secondary CTA Label
+            <input
+              value={homepage.primary_cta_label}
+              onChange={(e) => setHomepage({ ...homepage, primary_cta_label: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold text-slate-700">
+            Secondary CTA Link
+            <input
+              value={homepage.primary_cta_href}
+              onChange={(e) => setHomepage({ ...homepage, primary_cta_href: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-normal"
+            />
+          </label>
         </div>
 
         <div className="flex justify-end">

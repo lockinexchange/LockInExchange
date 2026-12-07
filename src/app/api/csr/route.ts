@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { CsrCampaign, INITIAL_CSR_CAMPAIGNS } from '@/lib/csr/campaigns';
 import { hasPermission } from '@/lib/auth/rbac';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
@@ -106,6 +107,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const rows = (await dbRes.json()) as DbCsrRow[];
+    revalidatePath('/csr');
     return NextResponse.json({ campaign: mapCsrRow(rows[0]) }, { status: 201 });
   }
 
