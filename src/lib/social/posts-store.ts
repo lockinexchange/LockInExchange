@@ -10,11 +10,18 @@ import { BRAND } from '@/lib/brand/config';
 
 const DEFAULT_SOCIAL_IMAGE_URL = `${BRAND.url}/brand/social-card-square.jpg`;
 
-function resolvePublishImageUrl(mediaUrl?: string): string {
-  if (mediaUrl && /^https:\/\/.+\.(jpg|jpeg|png)(\?.*)?$/i.test(mediaUrl.trim())) {
-    return mediaUrl.trim();
+function isVideoMediaUrl(mediaUrl?: string): boolean {
+  return Boolean(mediaUrl && /^https:\/\/.+\.(mp4|mov|m4v|webm)(\?.*)?$/i.test(mediaUrl.trim()));
+}
+
+function resolvePublishMediaUrl(mediaUrl?: string): { url: string; isVideo: boolean } {
+  if (isVideoMediaUrl(mediaUrl)) {
+    return { url: mediaUrl!.trim(), isVideo: true };
   }
-  return DEFAULT_SOCIAL_IMAGE_URL;
+  if (mediaUrl && /^https:\/\/.+\.(jpg|jpeg|png)(\?.*)?$/i.test(mediaUrl.trim())) {
+    return { url: mediaUrl.trim(), isVideo: false };
+  }
+  return { url: DEFAULT_SOCIAL_IMAGE_URL, isVideo: false };
 }
 
 const globalForSocial = globalThis as unknown as { __socialPosts?: SocialPostItem[] };
@@ -239,7 +246,26 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
   const publishedIds: Record<string, string> = {};
   const errors: string[] = [];
 
-  for (const platform of post.platforms) {
+  const isShortForm = post.contentType === 'reel' || post.contentType === 'short';
+  const resolvedMedia = resolvePublishMediaUrl(post.mediaUrl);
+
+  // Build effective platform list:
+  // When publishing a Reel/Short with a video URL (e.g. created for TikTok or Instagram),
+  // automatically syndicate to connected Instagram Reels (which auto-cross-posts to Facebook)
+  // and YouTube Shorts so short-form videos are never siloed on TikTok alone.
+  const targetPlatforms: SocialPlatform[] = [...post.platforms];
+  if (isShortForm && resolvedMedia.isVideo) {
+    if (!targetPlatforms.includes('instagram')) {
+      const igConnected = await getDecryptedSocialToken('instagram');
+      if (igConnected) targetPlatforms.push('instagram');
+    }
+    if (!targetPlatforms.includes('youtube')) {
+      const ytConnected = await getDecryptedSocialToken('youtube');
+      if (ytConnected) targetPlatforms.push('youtube');
+    }
+  }
+
+  for (const platform of targetPlatforms) {
     if (platform === 'facebook') {
       const tokenData = await getDecryptedSocialToken('facebook');
       if (!tokenData) {
@@ -251,7 +277,8 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
           pageId: tokenData.pageId || tokenData.accountId,
           pageAccessToken: tokenData.accessToken,
           caption: fullCaption,
-          mediaUrl: post.mediaUrl,
+          mediaUrl: post.mediaUrl ? resolvedMedia.url : undefined,
+          isVideo: resolvedMedia.isVideo,
         });
         publishedIds.facebook = res.id;
       } catch (err) {
@@ -263,19 +290,19 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
         errors.push('instagram: Account not connected. Click "Connect Facebook & Instagram" in Admin.');
         continue;
       }
-      const igMediaUrl = resolvePublishImageUrl(post.mediaUrl);
       try {
         const res = await publishToInstagramBusiness({
           igUserId: tokenData.accountId,
           pageAccessToken: tokenData.accessToken,
           caption: fullCaption,
-          mediaUrl: igMediaUrl,
+          mediaUrl: resolvedMedia.url,
+          isReel: isShortForm && resolvedMedia.isVideo,
         });
         publishedIds.instagram = res.id;
 
         // Automatically cross-post to the connected Facebook Page when posting to Instagram
-        // (Meta's Instagram Graph API does not trigger Meta Business Suite's auto-share toggle).
-        if (!post.platforms.includes('facebook') && !publishedIds.facebook) {
+        // (supports both Instagram Reels -> Facebook Page Video/Reel and Images -> Facebook Photo).
+        if (!targetPlatforms.includes('facebook') && !publishedIds.facebook) {
           const fbToken = await getDecryptedSocialToken('facebook');
           if (fbToken) {
             try {
@@ -283,7 +310,8 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
                 pageId: fbToken.pageId || fbToken.accountId,
                 pageAccessToken: fbToken.accessToken,
                 caption: fullCaption,
-                mediaUrl: igMediaUrl,
+                mediaUrl: resolvedMedia.url,
+                isVideo: resolvedMedia.isVideo,
               });
               publishedIds.facebook = fbRes.id;
             } catch (fbErr) {

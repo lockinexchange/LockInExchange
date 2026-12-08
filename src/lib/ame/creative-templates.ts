@@ -31,6 +31,7 @@ export const PLATFORM_FORMAT_REGISTRY: PlatformPlacementSpec[] = [
   { id: 'instagram_reel_story', platform: 'instagram', label: 'Instagram Reel / Story (9:16)', aspectRatio: '9:16', width: 1080, height: 1920, safeTopPct: 14, safeBottomPct: 22, safeRightPct: 15 },
   { id: 'facebook_square', platform: 'facebook', label: 'Facebook Feed Square (1:1)', aspectRatio: '1:1', width: 1080, height: 1080, safeTopPct: 8, safeBottomPct: 8, safeRightPct: 8 },
   { id: 'facebook_landscape', platform: 'facebook', label: 'Facebook Feed / Link (1.91:1)', aspectRatio: '1.91:1', width: 1200, height: 630, safeTopPct: 10, safeBottomPct: 10, safeRightPct: 8 },
+  { id: 'facebook_reel', platform: 'facebook', label: 'Facebook Reel (9:16)', aspectRatio: '9:16', width: 1080, height: 1920, safeTopPct: 14, safeBottomPct: 22, safeRightPct: 15 },
   { id: 'tiktok_vertical', platform: 'tiktok', label: 'TikTok Vertical Video (9:16)', aspectRatio: '9:16', width: 1080, height: 1920, safeTopPct: 14, safeBottomPct: 24, safeRightPct: 18 },
   { id: 'youtube_short', platform: 'youtube', label: 'YouTube Shorts (9:16)', aspectRatio: '9:16', width: 1080, height: 1920, safeTopPct: 14, safeBottomPct: 24, safeRightPct: 16 },
   { id: 'youtube_thumbnail', platform: 'youtube', label: 'YouTube Thumbnail (16:9)', aspectRatio: '16:9', width: 1280, height: 720, safeTopPct: 9, safeBottomPct: 12, safeRightPct: 10 },

@@ -349,6 +349,10 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     expect(uniqueKeys.size).toBe(60);
     expect(plan.every((p) => p.destinationUrl.includes('utm_medium=social'))).toBe(true);
     expect(plan.every((p) => p.status === 'SCHEDULED' && p.qaScore === 100)).toBe(true);
+    expect(plan.some((p) => p.platform === 'instagram' && p.format === 'reel' && p.aspectRatio === '9:16')).toBe(true);
+    expect(plan.some((p) => p.platform === 'facebook' && p.format === 'reel' && p.aspectRatio === '9:16')).toBe(true);
+    expect(plan.some((p) => p.platform === 'youtube' && p.format === 'short' && p.aspectRatio === '9:16')).toBe(true);
+    expect(plan.some((p) => p.platform === 'tiktok' && p.format === 'reel' && p.aspectRatio === '9:16')).toBe(true);
 
     // 4. Deterministic SVG creative template renders exact dimensions & brand colors
     const svg = renderBrandedCreativeSvg({

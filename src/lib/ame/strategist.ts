@@ -119,6 +119,17 @@ function adaptForPlatform(
   }
 
   if (platform === 'instagram') {
+    const isReelSlot = slotIndex % 2 === 0;
+    if (isReelSlot) {
+      return {
+        format: 'reel',
+        aspectRatio: '9:16',
+        templateId: topic.pillar === 'exchange_giveaway_stories' ? 'giveaway_spotlight' : 'editorial_card',
+        caption: `${hook} ${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — watch how 100% cashless exchanges & Give Aways work on Babbal Exchange (auto-shared to Facebook too).\n\nExplore live exchanges at babbalexchange.com.`,
+        hashtags: ['#BabbalExchange', '#Reels', '#HaveThisNeedThat', '#CircularLiving'],
+        cta: 'Watch Reel & Explore Babbal Exchange',
+      };
+    }
     return {
       format: 'carousel',
       aspectRatio: '4:5',
@@ -130,6 +141,17 @@ function adaptForPlatform(
   }
 
   if (platform === 'facebook') {
+    const isReelSlot = slotIndex % 2 === 0;
+    if (isReelSlot) {
+      return {
+        format: 'reel',
+        aspectRatio: '9:16',
+        templateId: topic.pillar === 'community_ex_changeable' ? 'event_announcement' : 'editorial_card',
+        caption: `${hook} ${baseQuestion}\n\nWatch & share! List an item for 100% cashless Exchange or Give Away in under 60 seconds — private contact details stay hidden until you choose SHARE MY INFO.\n\nSee what's happening near you: ${trackedUrl}`,
+        hashtags: ['#BabbalExchange', '#FacebookReels', '#CommunityExchange', '#HaveThisNeedThat'],
+        cta: 'Watch Reel & Discover Nearby Exchanges',
+      };
+    }
     return {
       format: 'image',
       aspectRatio: '1:1',

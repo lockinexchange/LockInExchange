@@ -216,22 +216,32 @@ export async function exchangeMetaCodeForPages(code: string): Promise<{
 }
 
 /**
- * Publishes a post to a connected Facebook Page via official Meta Graph API.
+ * Publishes a post, photo, or Reel/video to a connected Facebook Page via official Meta Graph API.
  */
 export async function publishToFacebookPage(params: {
   pageId: string;
   pageAccessToken: string;
   caption: string;
   mediaUrl?: string;
+  isVideo?: boolean;
 }): Promise<{ id: string }> {
-  const endpoint = params.mediaUrl
-    ? `${META_GRAPH_BASE}/${encodeURIComponent(params.pageId)}/photos`
-    : `${META_GRAPH_BASE}/${encodeURIComponent(params.pageId)}/feed`;
+  const isVideo =
+    Boolean(params.isVideo) ||
+    Boolean(params.mediaUrl && /\.(mp4|mov|m4v|webm)(\?.*)?$/i.test(params.mediaUrl.trim()));
+
+  const endpoint = isVideo && params.mediaUrl
+    ? `${META_GRAPH_BASE}/${encodeURIComponent(params.pageId)}/videos`
+    : params.mediaUrl
+      ? `${META_GRAPH_BASE}/${encodeURIComponent(params.pageId)}/photos`
+      : `${META_GRAPH_BASE}/${encodeURIComponent(params.pageId)}/feed`;
 
   const body = new URLSearchParams({
     access_token: params.pageAccessToken,
   });
-  if (params.mediaUrl) {
+  if (isVideo && params.mediaUrl) {
+    body.set('file_url', params.mediaUrl);
+    body.set('description', params.caption);
+  } else if (params.mediaUrl) {
     body.set('url', params.mediaUrl);
     body.set('caption', params.caption);
   } else {
@@ -247,27 +257,38 @@ export async function publishToFacebookPage(params: {
 }
 
 /**
- * Publishes an image post to a connected Instagram Business Account via official Meta Graph API.
- * Uses the 2-step media container -> media_publish workflow.
+ * Publishes an image or Reel (9:16 video) to a connected Instagram Business Account via official Meta Graph API.
+ * Uses the 2-step media container -> status polling -> media_publish workflow.
  */
 export async function publishToInstagramBusiness(params: {
   igUserId: string;
   pageAccessToken: string;
   caption: string;
   mediaUrl?: string;
+  isReel?: boolean;
 }): Promise<{ id: string }> {
   if (!params.mediaUrl) {
     throw new Error(
-      'Instagram Graph API requires a publicly reachable Image URL to publish.'
+      'Instagram Graph API requires a publicly reachable Image or Video URL to publish.'
     );
   }
 
-  // Step 1: Create Media Container
+  const isVideoUrl = /\.(mp4|mov|m4v|webm)(\?.*)?$/i.test(params.mediaUrl.trim());
+  const publishAsReel = Boolean(params.isReel && isVideoUrl) || isVideoUrl;
+
+  // Step 1: Create Media Container (REELS for video, image_url for image)
   const containerBody = new URLSearchParams({
-    image_url: params.mediaUrl,
     caption: params.caption,
     access_token: params.pageAccessToken,
   });
+  if (publishAsReel) {
+    containerBody.set('media_type', 'REELS');
+    containerBody.set('video_url', params.mediaUrl);
+    containerBody.set('share_to_feed', 'true');
+  } else {
+    containerBody.set('image_url', params.mediaUrl);
+  }
+
   const containerRes = await fetch(
     `${META_GRAPH_BASE}/${encodeURIComponent(params.igUserId)}/media`,
     { method: 'POST', body: containerBody }
@@ -277,9 +298,11 @@ export async function publishToInstagramBusiness(params: {
     throw new Error(containerData?.error?.message || 'Instagram media container creation failed.');
   }
 
-  // Step 1b: Poll container status until Meta finishes downloading & processing the image
-  for (let attempt = 0; attempt < 10; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+  // Step 1b: Poll container status until Meta finishes downloading & processing the image/Reel
+  const maxAttempts = publishAsReel ? 20 : 10;
+  const pollDelayMs = publishAsReel ? 2500 : 1500;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, pollDelayMs));
     const statusRes = await fetch(
       `${META_GRAPH_BASE}/${encodeURIComponent(containerData.id)}?fields=status_code,status&access_token=${encodeURIComponent(params.pageAccessToken)}`
     );
