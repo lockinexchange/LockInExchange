@@ -25,6 +25,7 @@ import {
   upsertWebsiteKnowledge,
 } from '@/lib/ame/store';
 import { getPublishingProvider, PostizProvider } from '@/lib/ame/provider';
+import { ensureUniqueCreativeMediaForItem } from '@/lib/ame/creative-pipeline';
 import {
   bootstrapAmeDriveLibrary,
   buildAssetFilename,
@@ -225,6 +226,18 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const preparedMedia = await ensureUniqueCreativeMediaForItem({
+        id: row.id,
+        platform: row.platform,
+        pillar: row.pillar,
+        format: row.format,
+        aspect_ratio: row.aspect_ratio,
+        template_id: row.template_id,
+        title: row.title,
+        caption: row.caption,
+        media_url: row.media_url,
+      });
+
       const provider = getPublishingProvider(state.settings?.preferred_provider || 'direct_official');
       const postPayload: SocialPostItem = {
         id: row.id,
@@ -232,7 +245,7 @@ export async function POST(req: NextRequest) {
         contentType: row.format as SocialPostItem['contentType'],
         caption: row.caption,
         hashtags: row.hashtags || [],
-        mediaUrl: row.media_url || undefined,
+        mediaUrl: preparedMedia.mediaUrl,
         status: 'approved',
         ugcConsentVerified: true,
         createdBy: 'ame_autonomous',
@@ -246,7 +259,12 @@ export async function POST(req: NextRequest) {
         published_at: pubRes.ok ? new Date().toISOString() : null,
         external_post_id: pubRes.externalPostId || null,
         provider_used: pubRes.provider,
-        qa_report: { ...(row.qa_report || {}), lastPublishError: pubRes.error || null },
+        media_url: preparedMedia.mediaUrl,
+        qa_report: {
+          ...(row.qa_report || {}),
+          creativeSource: preparedMedia.source,
+          lastPublishError: pubRes.error || null,
+        },
       });
       await logAmeAgent('PublishingAgent', 'publish_calendar_item', pubRes.ok ? 'ok' : 'error', {
         itemId: row.id,

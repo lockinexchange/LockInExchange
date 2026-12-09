@@ -91,6 +91,30 @@ const ROTATING_HOOKS = [
   'Why pay cash when you can exchange?',
 ];
 
+const ROTATING_TEMPLATES: CreativeTemplateId[] = [
+  'editorial_card',
+  'aeo_qa_card',
+  'infographic_steps',
+  'giveaway_spotlight',
+  'event_announcement',
+];
+
+function pickTemplateForSlot(
+  topic: SeedTopicOpportunity,
+  slotIndex: number
+): CreativeTemplateId {
+  if (topic.pillar === 'exchange_giveaway_stories') {
+    return slotIndex % 2 === 0 ? 'giveaway_spotlight' : 'editorial_card';
+  }
+  if (topic.pillar === 'community_ex_changeable') {
+    return slotIndex % 2 === 0 ? 'event_announcement' : 'infographic_steps';
+  }
+  if (topic.pillar === 'education_circular' || topic.pillar === 'product_feature_education') {
+    return slotIndex % 2 === 0 ? 'aeo_qa_card' : 'infographic_steps';
+  }
+  return ROTATING_TEMPLATES[slotIndex % ROTATING_TEMPLATES.length];
+}
+
 function adaptForPlatform(
   topic: SeedTopicOpportunity,
   platform: SocialPlatform,
@@ -106,12 +130,13 @@ function adaptForPlatform(
 } {
   const hook = ROTATING_HOOKS[slotIndex % ROTATING_HOOKS.length];
   const baseQuestion = topic.question || `Discover ${topic.primaryKeyword} on Babbal Exchange.`;
+  const chosenTemplate = pickTemplateForSlot(topic, slotIndex);
 
   if (platform === 'linkedin') {
     return {
       format: 'text',
       aspectRatio: '4:5',
-      templateId: 'infographic_steps',
+      templateId: slotIndex % 2 === 0 ? 'infographic_steps' : 'aeo_qa_card',
       caption: `${hook} ${baseQuestion}\n\nAt Babbal Exchange, individuals and businesses put idle assets, skills, and equipment back into circulation — 100% cashless, with zero asking prices and dual-confirmed ExP recognition.\n\nExplore how it works: ${trackedUrl}`,
       hashtags: ['#BabbalExchange', '#CircularEconomy', '#CashlessExchange', '#Sustainability'],
       cta: 'Explore Business & Community Exchange',
@@ -124,7 +149,7 @@ function adaptForPlatform(
       return {
         format: 'reel',
         aspectRatio: '9:16',
-        templateId: topic.pillar === 'exchange_giveaway_stories' ? 'giveaway_spotlight' : 'editorial_card',
+        templateId: chosenTemplate,
         caption: `${hook} ${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — watch how 100% cashless exchanges & Give Aways work on Babbal Exchange (auto-shared to Facebook too).\n\nExplore live exchanges at babbalexchange.com.`,
         hashtags: ['#BabbalExchange', '#Reels', '#HaveThisNeedThat', '#CircularLiving'],
         cta: 'Watch Reel & Explore Babbal Exchange',
@@ -133,7 +158,7 @@ function adaptForPlatform(
     return {
       format: 'carousel',
       aspectRatio: '4:5',
-      templateId: topic.pillar === 'exchange_giveaway_stories' ? 'giveaway_spotlight' : 'aeo_qa_card',
+      templateId: chosenTemplate,
       caption: `${hook} ${baseQuestion}\n\nHave This. Need That. EXCHANGE it. — or pass useful items forward through Give Away with zero cash involved.\n\nSave this post and explore live exchanges at babbalexchange.com.`,
       hashtags: ['#BabbalExchange', '#HaveThisNeedThat', '#GiveAway', '#CircularLiving'],
       cta: 'Swipe & Explore Babbal Exchange',
@@ -146,7 +171,7 @@ function adaptForPlatform(
       return {
         format: 'reel',
         aspectRatio: '9:16',
-        templateId: topic.pillar === 'community_ex_changeable' ? 'event_announcement' : 'editorial_card',
+        templateId: chosenTemplate,
         caption: `${hook} ${baseQuestion}\n\nWatch & share! List an item for 100% cashless Exchange or Give Away in under 60 seconds — private contact details stay hidden until you choose SHARE MY INFO.\n\nSee what's happening near you: ${trackedUrl}`,
         hashtags: ['#BabbalExchange', '#FacebookReels', '#CommunityExchange', '#HaveThisNeedThat'],
         cta: 'Watch Reel & Discover Nearby Exchanges',
@@ -155,7 +180,7 @@ function adaptForPlatform(
     return {
       format: 'image',
       aspectRatio: '1:1',
-      templateId: topic.pillar === 'community_ex_changeable' ? 'event_announcement' : 'editorial_card',
+      templateId: chosenTemplate,
       caption: `${hook} ${baseQuestion}\n\nWhat sits unused at home could be someone's next great find. List an item for Exchange or Give Away in under 60 seconds — private contact details stay hidden until you choose SHARE MY INFO.\n\nSee what's happening near you: ${trackedUrl}`,
       hashtags: ['#BabbalExchange', '#CommunityExchange', '#HaveThisNeedThat'],
       cta: 'Discover Nearby Exchanges',

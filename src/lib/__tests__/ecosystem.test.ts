@@ -35,6 +35,12 @@ import { sanitizeAuthRedirectPath } from '@/lib/auth/redirect';
 import { sanitizeDraftForStorage } from '@/lib/listings/draft';
 import { heuristicAnalyzeThread } from '@/lib/schools/thread-analyzer';
 import { buildGoogleCalendarUrl, generateIcsEvent } from '@/lib/schools/ics-generator';
+import {
+  buildTier1CreativeUrl,
+  buildUniqueVisualPrompt,
+  isDuplicateMediaUrl,
+  isStaticFallbackUrl,
+} from '@/lib/ame/creative-pipeline';
 import crypto from 'crypto';
 
 describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config', () => {
@@ -580,5 +586,34 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
       start_at: '2026-12-15T09:00:00Z',
     });
     expect(gcal).toContain('https://calendar.google.com/calendar/render');
+  });
+
+  it('enforces unique per-post creative URLs and blocks static/duplicate fallback repeats', () => {
+    expect(isStaticFallbackUrl('https://www.babbalexchange.com/brand/social-card-square.jpg')).toBe(true);
+    expect(isStaticFallbackUrl(null)).toBe(true);
+    expect(isDuplicateMediaUrl('https://www.babbalexchange.com/brand/social-card-square.jpg', [])).toBe(true);
+
+    const tier1 = buildTier1CreativeUrl('11111111-1111-1111-1111-111111111111');
+    expect(tier1).toBe('https://www.babbalexchange.com/api/ame/render/11111111-1111-1111-1111-111111111111.png');
+    expect(isDuplicateMediaUrl(tier1, ['https://www.babbalexchange.com/api/ame/render/22222222.png'])).toBe(false);
+    expect(isDuplicateMediaUrl(tier1, [tier1])).toBe(true);
+
+    const prompt = buildUniqueVisualPrompt({
+      id: 'item-1',
+      platform: 'instagram',
+      pillar: 'exchange_giveaway_stories',
+      format: 'reel',
+      aspect_ratio: '9:16',
+      title: 'Free kids storybooks in Patan',
+    });
+    expect(prompt).toContain('Free kids storybooks in Patan');
+    expect(prompt).toContain('9:16');
+
+    const diversePlan = generateRolling30DayPlan({
+      platforms: ['instagram', 'facebook'],
+      weeklyFrequency: { instagram: 3, facebook: 3 },
+    });
+    const usedTemplates = new Set(diversePlan.map((p) => p.templateId));
+    expect(usedTemplates.size).toBeGreaterThanOrEqual(3);
   });
 });

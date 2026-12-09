@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand/config';
 import { PlannedCalendarItem, PublicPageSnapshot } from '@/lib/ame/strategist';
 import { SeedTopicOpportunity } from '@/lib/ame/brand-intelligence';
 
@@ -217,7 +218,7 @@ export async function upsertCalendarPlan(items: PlannedCalendarItem[]) {
   for (const item of items) {
     const r = await sbFetch('ame_content_calendar?on_conflict=idempotency_key', {
       method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates' },
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify({
         idempotency_key: item.idempotencyKey,
         platform: item.platform,
@@ -238,7 +239,19 @@ export async function upsertCalendarPlan(items: PlannedCalendarItem[]) {
         scheduled_for: item.scheduledFor,
       }),
     });
-    if (r?.ok) inserted++;
+    if (r?.ok) {
+      inserted++;
+      const rows = (await r.json().catch(() => [])) as Array<{ id: string; media_url?: string | null }>;
+      const saved = rows[0];
+      if (saved && (!saved.media_url || saved.media_url.includes('social-card-square.jpg'))) {
+        await sbFetch(`ame_content_calendar?id=eq.${encodeURIComponent(saved.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            media_url: `${BRAND.url}/api/ame/render/${encodeURIComponent(saved.id)}.png`,
+          }),
+        }).catch(() => {});
+      }
+    }
   }
 
   await updateAmeSettings({ last_strategy_run_at: new Date().toISOString() });

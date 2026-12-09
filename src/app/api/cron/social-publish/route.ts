@@ -3,6 +3,7 @@ import { getServerAdminSession } from '@/lib/auth/admin-session';
 import { listSocialPostsAsync, publishSocialPostLive } from '@/lib/social/posts-store';
 import { getAmeDashboardState, logAmeAgent, updateAmeCalendarItem } from '@/lib/ame/store';
 import { getPublishingProvider } from '@/lib/ame/provider';
+import { ensureUniqueCreativeMediaForItem } from '@/lib/ame/creative-pipeline';
 import { SocialPlatform, SocialPostItem } from '@/lib/social/manager';
 
 /**
@@ -58,13 +59,24 @@ export async function GET(req: NextRequest) {
           (priorityOrder[a.platform] ?? 9) - (priorityOrder[b.platform] ?? 9)
       );
     for (const row of dueAme.slice(0, 5)) {
+      const preparedMedia = await ensureUniqueCreativeMediaForItem({
+        id: row.id,
+        platform: row.platform,
+        pillar: row.pillar,
+        format: row.format,
+        aspect_ratio: row.aspect_ratio,
+        template_id: row.template_id,
+        title: row.title,
+        caption: row.caption,
+        media_url: row.media_url,
+      });
       const postPayload: SocialPostItem = {
         id: row.id,
         platforms: [row.platform as SocialPlatform],
         contentType: row.format as SocialPostItem['contentType'],
         caption: row.caption,
         hashtags: row.hashtags || [],
-        mediaUrl: row.media_url || undefined,
+        mediaUrl: preparedMedia.mediaUrl,
         status: 'approved',
         ugcConsentVerified: true,
         createdBy: 'ame_autonomous',
@@ -76,6 +88,7 @@ export async function GET(req: NextRequest) {
         published_at: pub.ok ? new Date().toISOString() : null,
         external_post_id: pub.externalPostId || null,
         provider_used: pub.provider,
+        media_url: preparedMedia.mediaUrl,
       });
       await logAmeAgent('PublishingAgent', 'cron_autonomous_publish', pub.ok ? 'ok' : 'error', {
         itemId: row.id,

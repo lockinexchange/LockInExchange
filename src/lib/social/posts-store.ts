@@ -6,6 +6,7 @@ import {
 } from '@/lib/social/manager';
 import { getDecryptedSocialToken } from '@/lib/social/connections-store';
 import { publishToFacebookPage, publishToInstagramBusiness } from '@/lib/social/meta';
+import { isDuplicateMediaUrl, isStaticFallbackUrl, listRecentlyPublishedMediaUrls } from '@/lib/ame/creative-pipeline';
 import { BRAND } from '@/lib/brand/config';
 
 const DEFAULT_SOCIAL_IMAGE_URL = `${BRAND.url}/brand/social-card-square.jpg`;
@@ -14,14 +15,43 @@ function isVideoMediaUrl(mediaUrl?: string): boolean {
   return Boolean(mediaUrl && /^https:\/\/.+\.(mp4|mov|m4v|webm)(\?.*)?$/i.test(mediaUrl.trim()));
 }
 
-function resolvePublishMediaUrl(mediaUrl?: string): { url: string; isVideo: boolean } {
-  if (isVideoMediaUrl(mediaUrl)) {
-    return { url: mediaUrl!.trim(), isVideo: true };
+function buildDynamicFallbackUrl(post: Pick<SocialPostItem, 'id' | 'caption' | 'contentType'>): string {
+  const headline = encodeURIComponent(
+    (post.caption.split('\n')[0] || BRAND.tagline).slice(0, 95)
+  );
+  const ratio = post.contentType === 'reel' || post.contentType === 'short' ? '9:16' : '4:5';
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuidRe.test(post.id)) {
+    return `${BRAND.url}/api/ame/render/${encodeURIComponent(post.id)}.png`;
   }
-  if (mediaUrl && /^https:\/\/.+\.(jpg|jpeg|png)(\?.*)?$/i.test(mediaUrl.trim())) {
-    return { url: mediaUrl.trim(), isVideo: false };
+  return `${BRAND.url}/api/ame/render/${encodeURIComponent(post.id)}.png?ratio=${encodeURIComponent(ratio)}&headline=${headline}`;
+}
+
+function resolvePublishMediaUrl(
+  post: Pick<SocialPostItem, 'id' | 'caption' | 'contentType' | 'mediaUrl'>,
+  recentUrls: string[] = []
+): { url: string; isVideo: boolean } {
+  const raw = post.mediaUrl?.trim();
+  if (isVideoMediaUrl(raw)) {
+    return { url: raw!, isVideo: true };
   }
-  return { url: DEFAULT_SOCIAL_IMAGE_URL, isVideo: false };
+  if (
+    raw &&
+    /^https:\/\/.+(\.(jpg|jpeg|png)|\/api\/ame\/render\/)/i.test(raw) &&
+    !isStaticFallbackUrl(raw) &&
+    !isDuplicateMediaUrl(raw, recentUrls)
+  ) {
+    return { url: raw, isVideo: false };
+  }
+  // Never fall back to a single repetitive static square image when we can generate a post-specific PNG
+  const dynamicUrl = buildDynamicFallbackUrl(post);
+  if (!isDuplicateMediaUrl(dynamicUrl, recentUrls)) {
+    return { url: dynamicUrl, isVideo: false };
+  }
+  return {
+    url: `${dynamicUrl}${dynamicUrl.includes('?') ? '&' : '?'}v=${Date.now()}`,
+    isVideo: false,
+  };
 }
 
 const globalForSocial = globalThis as unknown as { __socialPosts?: SocialPostItem[] };
@@ -247,7 +277,9 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
   const errors: string[] = [];
 
   const isShortForm = post.contentType === 'reel' || post.contentType === 'short';
-  const resolvedMedia = resolvePublishMediaUrl(post.mediaUrl);
+  const recentUrls = await listRecentlyPublishedMediaUrls(15);
+  const resolvedMedia = resolvePublishMediaUrl(post, recentUrls);
+  void DEFAULT_SOCIAL_IMAGE_URL;
 
   // Build effective platform list:
   // When publishing a Reel/Short with a video URL (e.g. created for TikTok or Instagram),
