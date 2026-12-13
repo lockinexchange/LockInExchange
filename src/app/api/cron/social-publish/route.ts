@@ -6,6 +6,8 @@ import { getPublishingProvider } from '@/lib/ame/provider';
 import { ensureUniqueCreativeMediaForItem } from '@/lib/ame/creative-pipeline';
 import { SocialPlatform, SocialPostItem } from '@/lib/social/manager';
 
+export const maxDuration = 60;
+
 /**
  * Unified Autonomous Scheduler Cron:
  * Coordinates both manual Social Scheduler posts (`social_posts`) and
@@ -58,7 +60,7 @@ export async function GET(req: NextRequest) {
         (a: { platform: string }, b: { platform: string }) =>
           (priorityOrder[a.platform] ?? 9) - (priorityOrder[b.platform] ?? 9)
       );
-    for (const row of dueAme.slice(0, 5)) {
+    for (const row of dueAme.slice(0, 10)) {
       const preparedMedia = await ensureUniqueCreativeMediaForItem({
         id: row.id,
         platform: row.platform,
@@ -89,6 +91,12 @@ export async function GET(req: NextRequest) {
         external_post_id: pub.externalPostId || null,
         provider_used: pub.provider,
         media_url: preparedMedia.mediaUrl,
+        retry_count: pub.ok ? Number(row.retry_count || 0) : Number(row.retry_count || 0) + 1,
+        qa_report: {
+          ...(row.qa_report || {}),
+          creativeSource: preparedMedia.source,
+          lastPublishError: pub.ok ? null : pub.error || 'Publish failed',
+        },
       });
       await logAmeAgent('PublishingAgent', 'cron_autonomous_publish', pub.ok ? 'ok' : 'error', {
         itemId: row.id,

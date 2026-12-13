@@ -1,5 +1,6 @@
 import { BRAND } from '@/lib/brand/config';
 import { generateCampaignImageWithGemini, getGeminiApiKey } from '@/lib/ame/gemini';
+import { generateReelMp4FromImageUrl } from '@/lib/ame/video-generator';
 import { logAmeAgent, updateAmeCalendarItem } from '@/lib/ame/store';
 import { sbRest } from '@/lib/supabase/server-rest';
 
@@ -35,6 +36,20 @@ const PILLAR_VISUAL_THEMES: Record<string, string> = {
 
 export function buildTier1CreativeUrl(itemId: string): string {
   return `${BRAND.url}/api/ame/render/${encodeURIComponent(itemId)}.png`;
+}
+
+export function isVideoAssetUrl(url?: string | null): boolean {
+  if (!url) return false;
+  return /^https:\/\/.+\.(mp4|mov|m4v|webm)(\?.*)?$/i.test(url.trim());
+}
+
+export function needsVideoAsset(item: Pick<CalendarCreativeCandidate, 'platform' | 'format'>): boolean {
+  return (
+    item.format === 'reel' ||
+    item.format === 'short' ||
+    item.platform === 'youtube' ||
+    item.platform === 'tiktok'
+  );
 }
 
 export function isStaticFallbackUrl(url?: string | null): boolean {
@@ -112,67 +127,117 @@ export async function uploadCreativePngToStorage(
 
 /**
  * Guarantees every scheduled AME post gets its own unique, designed creative asset
- * (Tier 2 Gemini Image -> Supabase Storage when configured, or Tier 1 per-post PNG renderer).
+ * (Tier 2 Gemini Image -> Supabase Storage when configured, Tier 1 per-post PNG renderer,
+ * and automatic 9:16 MP4 encoding for Reels / Shorts / TikTok).
  * Blocks silent fallback to static social-card-square.jpg or duplicate recent URLs.
  */
 export async function ensureUniqueCreativeMediaForItem(
   item: CalendarCreativeCandidate,
-  options?: { forceRegenerate?: boolean; skipAi?: boolean }
+  options?: { forceRegenerate?: boolean; skipAi?: boolean; skipVideo?: boolean }
 ): Promise<{
   mediaUrl: string;
-  source: 'existing' | 'gemini_storage' | 'tier1_dynamic_png';
+  source: 'existing' | 'gemini_storage' | 'tier1_dynamic_png' | 'mp4_reel_encoder';
   model?: string;
 }> {
   const recentUrls = await listRecentlyPublishedMediaUrls(15);
+  const requiresVideo = needsVideoAsset(item) && !options?.skipVideo;
 
+  // If the slot requires video and already has a unique HTTPS .mp4/.mov URL, reuse it directly
   if (
     !options?.forceRegenerate &&
     item.media_url &&
     /^https:\/\//i.test(item.media_url) &&
-    !isDuplicateMediaUrl(item.media_url, recentUrls)
+    !isDuplicateMediaUrl(item.media_url, recentUrls) &&
+    (!requiresVideo || isVideoAssetUrl(item.media_url))
   ) {
     return { mediaUrl: item.media_url, source: 'existing' };
   }
 
+  // Resolve or generate a unique base PNG image first (skip duplicate video re-download if PNG already exists)
   const tier1Url = buildTier1CreativeUrl(item.id);
-  const canUseAi = Boolean(getGeminiApiKey()) && !options?.skipAi;
+  let baseImageUrl: string | null =
+    !options?.forceRegenerate &&
+    item.media_url &&
+    /^https:\/\//i.test(item.media_url) &&
+    !isStaticFallbackUrl(item.media_url) &&
+    !isVideoAssetUrl(item.media_url)
+      ? item.media_url
+      : null;
+  let imageSource: 'existing' | 'gemini_storage' | 'tier1_dynamic_png' = baseImageUrl
+    ? 'existing'
+    : 'tier1_dynamic_png';
+  let imageModel: string | undefined;
 
-  if (canUseAi) {
+  if (!baseImageUrl) {
+    const canUseAi = Boolean(getGeminiApiKey()) && !options?.skipAi;
+    if (canUseAi) {
+      try {
+        const prompt = buildUniqueVisualPrompt(item);
+        const generated = await generateCampaignImageWithGemini({ prompt });
+        const ext = generated.mimeType.includes('jpeg') ? 'jpg' : 'png';
+        baseImageUrl = await uploadCreativePngToStorage(
+          `ame-${item.id}.${ext}`,
+          generated.buffer,
+          generated.mimeType
+        );
+        imageSource = 'gemini_storage';
+        imageModel = generated.model;
+        await logAmeAgent('CreativeStudioAgent', 'auto_generate_gemini_creative', 'ok', {
+          itemId: item.id,
+          platform: item.platform,
+          model: generated.model,
+          mediaUrl: baseImageUrl,
+        });
+      } catch (err) {
+        await logAmeAgent('CreativeStudioAgent', 'gemini_creative_fallback_to_tier1', 'warning', {
+          itemId: item.id,
+          platform: item.platform,
+          reason: err instanceof Error ? err.message : 'Gemini unavailable',
+          fallbackUrl: tier1Url,
+        });
+      }
+    }
+  }
+
+  if (!baseImageUrl) {
+    baseImageUrl = !isDuplicateMediaUrl(tier1Url, recentUrls)
+      ? tier1Url
+      : `${tier1Url}?v=${Date.now()}`;
+    imageSource = 'tier1_dynamic_png';
+  }
+
+  // Convert the unique branded PNG into a 1080x1920 H.264 + AAC MP4 for Reels / Shorts / TikTok
+  if (requiresVideo) {
     try {
-      const prompt = buildUniqueVisualPrompt(item);
-      const generated = await generateCampaignImageWithGemini({ prompt });
-      const ext = generated.mimeType.includes('jpeg') ? 'jpg' : 'png';
-      const storageUrl = await uploadCreativePngToStorage(
-        `ame-${item.id}.${ext}`,
-        generated.buffer,
-        generated.mimeType
-      );
-      await updateAmeCalendarItem(item.id, { media_url: storageUrl }).catch(() => {});
-      await logAmeAgent('CreativeStudioAgent', 'auto_generate_gemini_creative', 'ok', {
+      const mp4Buffer = await generateReelMp4FromImageUrl({
         itemId: item.id,
-        platform: item.platform,
-        model: generated.model,
-        mediaUrl: storageUrl,
+        imageUrl: baseImageUrl,
+        durationSeconds: 5,
       });
-      return { mediaUrl: storageUrl, source: 'gemini_storage', model: generated.model };
-    } catch (err) {
-      await logAmeAgent('CreativeStudioAgent', 'gemini_creative_fallback_to_tier1', 'warning', {
+      const mp4Url = await uploadCreativePngToStorage(
+        `ame-reel-${item.id}.mp4`,
+        mp4Buffer,
+        'video/mp4'
+      );
+      await updateAmeCalendarItem(item.id, { media_url: mp4Url }).catch(() => {});
+      await logAmeAgent('CreativeStudioAgent', 'auto_encode_reel_mp4', 'ok', {
         itemId: item.id,
         platform: item.platform,
-        reason: err instanceof Error ? err.message : 'Gemini unavailable',
-        fallbackUrl: tier1Url,
+        format: item.format,
+        bytes: mp4Buffer.length,
+        mediaUrl: mp4Url,
+      });
+      return { mediaUrl: mp4Url, source: 'mp4_reel_encoder', model: imageModel };
+    } catch (videoErr) {
+      await logAmeAgent('CreativeStudioAgent', 'reel_mp4_encoding_failed', 'warning', {
+        itemId: item.id,
+        platform: item.platform,
+        reason: videoErr instanceof Error ? videoErr.message : 'Video encoding failed',
+        fallbackImageUrl: baseImageUrl,
       });
     }
   }
 
-  // Tier 1 deterministic per-post PNG URL (never repeats static fallback image)
-  if (!isDuplicateMediaUrl(tier1Url, recentUrls)) {
-    await updateAmeCalendarItem(item.id, { media_url: tier1Url }).catch(() => {});
-    return { mediaUrl: tier1Url, source: 'tier1_dynamic_png' };
-  }
-
-  // Cache-busted per-post PNG if this exact URL appeared previously
-  const versionedTier1 = `${tier1Url}?v=${Date.now()}`;
-  await updateAmeCalendarItem(item.id, { media_url: versionedTier1 }).catch(() => {});
-  return { mediaUrl: versionedTier1, source: 'tier1_dynamic_png' };
+  await updateAmeCalendarItem(item.id, { media_url: baseImageUrl }).catch(() => {});
+  return { mediaUrl: baseImageUrl, source: imageSource, model: imageModel };
 }

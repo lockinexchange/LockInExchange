@@ -48,16 +48,38 @@ export async function GET(req: NextRequest) {
       throw new Error(tokenData.error_description || tokenData.error || 'TikTok token exchange failed.');
     }
 
+    // Fetch creator display info if permitted (non-fatal fallback)
+    let accountHandle = '@babbalexchange';
+    let displayName = 'TikTok Official';
+    try {
+      const infoRes = await fetch(
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+        { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
+      );
+      const infoData = await infoRes.json().catch(() => ({}));
+      const u = infoData?.data?.user;
+      if (u?.username) accountHandle = `@${String(u.username).replace(/^@/, '')}`;
+      if (u?.display_name) displayName = String(u.display_name);
+    } catch {
+      // keep fallback handle
+    }
+
+    const tokenBundle = JSON.stringify({
+      access_token: tokenData.access_token,
+      refresh_token: tokenData.refresh_token || null,
+      open_id: tokenData.open_id || null,
+    });
+
     const expiresAtIso = tokenData.expires_in
       ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString()
       : null;
 
     await upsertSocialConnection({
       platform: 'tiktok',
-      displayName: 'TikTok Official',
-      accountHandle: '@babbalexchange',
+      displayName,
+      accountHandle,
       externalAccountId: tokenData.open_id || 'tiktok-account',
-      rawAccessToken: tokenData.access_token,
+      rawAccessToken: tokenBundle,
       expiresAtIso,
       scopes: ['user.info.basic', 'video.publish', 'video.upload'],
       connectedByUserId: session?.userId ?? null,

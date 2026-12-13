@@ -4,7 +4,7 @@ import {
   SocialPostItem,
   SocialPostStatus,
 } from '@/lib/social/manager';
-import { getDecryptedSocialToken } from '@/lib/social/connections-store';
+import { getDecryptedSocialToken, updateStoredSocialToken } from '@/lib/social/connections-store';
 import { publishToFacebookPage, publishToInstagramBusiness } from '@/lib/social/meta';
 import { isDuplicateMediaUrl, isStaticFallbackUrl, listRecentlyPublishedMediaUrls } from '@/lib/ame/creative-pipeline';
 import { BRAND } from '@/lib/brand/config';
@@ -363,6 +363,67 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
         continue;
       }
       try {
+        let assetUrn: string | null = null;
+        if (!resolvedMedia.isVideo && resolvedMedia.url) {
+          try {
+            const regRes = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${tokenData.accessToken}`,
+                'Content-Type': 'application/json',
+                'X-Restli-Protocol-Version': '2.0.0',
+              },
+              body: JSON.stringify({
+                registerUploadRequest: {
+                  recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
+                  owner: tokenData.accountId,
+                  serviceRelationships: [
+                    { relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' },
+                  ],
+                },
+              }),
+            });
+            const regData = await regRes.json().catch(() => ({}));
+            const uploadUrl =
+              regData?.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
+            const registeredAsset = regData?.value?.asset;
+            if (regRes.ok && uploadUrl && registeredAsset) {
+              const imgRes = await fetch(resolvedMedia.url, { cache: 'no-store' });
+              if (imgRes.ok) {
+                const imgBuf = await imgRes.arrayBuffer();
+                const putRes = await fetch(uploadUrl, {
+                  method: 'PUT',
+                  headers: {
+                    Authorization: `Bearer ${tokenData.accessToken}`,
+                    'Content-Type': imgRes.headers.get('content-type') || 'image/png',
+                  },
+                  body: imgBuf,
+                });
+                if (putRes.ok) assetUrn = registeredAsset;
+              }
+            }
+          } catch {
+            // non-fatal: fall back to text post cleanly
+          }
+        }
+
+        const shareContent = assetUrn
+          ? {
+              shareCommentary: { text: fullCaption },
+              shareMediaCategory: 'IMAGE',
+              media: [
+                {
+                  status: 'READY',
+                  media: assetUrn,
+                  title: { text: post.caption.split('\n')[0].slice(0, 80) || 'Babbal Exchange' },
+                },
+              ],
+            }
+          : {
+              shareCommentary: { text: fullCaption },
+              shareMediaCategory: 'NONE',
+            };
+
         const liRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
           method: 'POST',
           headers: {
@@ -374,10 +435,7 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
             author: tokenData.accountId,
             lifecycleState: 'PUBLISHED',
             specificContent: {
-              'com.linkedin.ugc.ShareContent': {
-                shareCommentary: { text: fullCaption },
-                shareMediaCategory: 'NONE',
-              },
+              'com.linkedin.ugc.ShareContent': shareContent,
             },
             visibility: {
               'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
@@ -399,7 +457,7 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
         continue;
       }
       if (!post.mediaUrl) {
-        errors.push('youtube: Provide a public MP4/MOV video URL in the Media URL field to upload a YouTube Short.');
+        errors.push('youtube: Missing MP4 video URL. Automatic video synthesis failed before publish.');
         continue;
       }
       try {
@@ -431,15 +489,38 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
           const refData = await refRes.json().catch(() => ({}));
           if (refRes.ok && refData.access_token) {
             accessToken = refData.access_token;
+            const expiresAtIso = refData.expires_in
+              ? new Date(Date.now() + Number(refData.expires_in) * 1000).toISOString()
+              : null;
+            await updateStoredSocialToken({
+              platform: 'youtube',
+              rawAccessToken: JSON.stringify({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              }),
+              expiresAtIso,
+            });
+          } else if (!refRes.ok) {
+            throw new Error(
+              refData?.error_description ||
+                refData?.error ||
+                'YouTube OAuth refresh failed — reconnect YouTube in Admin.'
+            );
           }
         }
 
-        const videoRes = await fetch(post.mediaUrl);
+        const videoRes = await fetch(post.mediaUrl, { cache: 'no-store' });
         if (!videoRes.ok) {
           throw new Error(`Could not fetch video from Media URL (${videoRes.status}).`);
         }
+        const rawCt = (videoRes.headers.get('content-type') || '').toLowerCase();
+        if (rawCt.startsWith('image/')) {
+          throw new Error(
+            `YouTube requires a video (MP4/MOV), got ${rawCt}. Re-run MP4 video synthesis before publishing.`
+          );
+        }
+        const contentType = rawCt.startsWith('video/') ? rawCt.split(';')[0] : 'video/mp4';
         const videoBytes = await videoRes.arrayBuffer();
-        const contentType = videoRes.headers.get('content-type') || 'video/mp4';
 
         const baseTitle = post.caption.split('\n')[0].slice(0, 88).trim() || 'Babbal Exchange';
         const title = baseTitle.toLowerCase().includes('#shorts')
@@ -464,7 +545,7 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
               snippet: {
                 title,
                 description,
-                categoryId: '22', // People & Blogs
+                categoryId: '22',
               },
               status: {
                 privacyStatus: 'public',
@@ -496,6 +577,131 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
         publishedIds.youtube = `https://youtube.com/shorts/${upData.id}`;
       } catch (err) {
         errors.push(`youtube: ${err instanceof Error ? err.message : 'Upload failed'}`);
+      }
+    } else if (platform === 'tiktok') {
+      const tokenData = await getDecryptedSocialToken('tiktok');
+      if (!tokenData) {
+        errors.push('tiktok: Not connected. Click "Connect TikTok" in Admin -> Social Connections.');
+        continue;
+      }
+      if (!post.mediaUrl || !isVideoMediaUrl(post.mediaUrl)) {
+        errors.push('tiktok: TikTok Content Posting API requires a valid MP4 video URL.');
+        continue;
+      }
+      try {
+        let accessToken = tokenData.accessToken;
+        let refreshToken: string | null = null;
+        let openId: string | null = tokenData.accountId || null;
+        try {
+          const parsed = JSON.parse(tokenData.accessToken) as {
+            access_token?: string;
+            refresh_token?: string | null;
+            open_id?: string | null;
+          };
+          if (parsed.access_token) accessToken = parsed.access_token;
+          refreshToken = parsed.refresh_token || null;
+          if (parsed.open_id) openId = parsed.open_id;
+        } catch {
+          // legacy raw token
+        }
+
+        if (refreshToken && process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET) {
+          const refRes = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_key: process.env.TIKTOK_CLIENT_KEY.trim(),
+              client_secret: process.env.TIKTOK_CLIENT_SECRET.trim(),
+              grant_type: 'refresh_token',
+              refresh_token: refreshToken,
+            }),
+          });
+          const refData = await refRes.json().catch(() => ({}));
+          if (refRes.ok && refData.access_token) {
+            accessToken = refData.access_token;
+            const newRefresh = refData.refresh_token || refreshToken;
+            const expiresAtIso = refData.expires_in
+              ? new Date(Date.now() + Number(refData.expires_in) * 1000).toISOString()
+              : null;
+            await updateStoredSocialToken({
+              platform: 'tiktok',
+              rawAccessToken: JSON.stringify({
+                access_token: accessToken,
+                refresh_token: newRefresh,
+                open_id: refData.open_id || openId,
+              }),
+              expiresAtIso,
+            });
+          }
+        }
+
+        const videoRes = await fetch(post.mediaUrl, { cache: 'no-store' });
+        if (!videoRes.ok) {
+          throw new Error(`Could not fetch TikTok video asset (${videoRes.status}).`);
+        }
+        const videoBytes = await videoRes.arrayBuffer();
+        const byteLength = videoBytes.byteLength;
+
+        const initPublish = async (privacyLevel: 'PUBLIC_TO_EVERYONE' | 'SELF_ONLY') => {
+          const r = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json; charset=UTF-8',
+            },
+            body: JSON.stringify({
+              post_info: {
+                title: fullCaption.slice(0, 2200),
+                privacy_level: privacyLevel,
+                disable_duet: false,
+                disable_comment: false,
+                disable_stitch: false,
+              },
+              source_info: {
+                source: 'FILE_UPLOAD',
+                video_size: byteLength,
+                chunk_size: byteLength,
+                total_chunk_count: 1,
+              },
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          return { ok: r.ok, status: r.status, data: d };
+        };
+
+        let initAttempt = await initPublish('PUBLIC_TO_EVERYONE');
+        if (
+          (!initAttempt.ok || initAttempt.data?.error?.code !== 'ok') &&
+          String(initAttempt.data?.error?.code || '').includes('unaudited')
+        ) {
+          initAttempt = await initPublish('SELF_ONLY');
+        }
+
+        const errCode = initAttempt.data?.error?.code;
+        const uploadUrl = initAttempt.data?.data?.upload_url;
+        const publishId = initAttempt.data?.data?.publish_id;
+        if (!initAttempt.ok || (errCode && errCode !== 'ok') || !uploadUrl || !publishId) {
+          throw new Error(
+            initAttempt.data?.error?.message ||
+              `TikTok publish init failed (${errCode || initAttempt.status}).`
+          );
+        }
+
+        const putRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'video/mp4',
+            'Content-Length': String(byteLength),
+            'Content-Range': `bytes 0-${byteLength - 1}/${byteLength}`,
+          },
+          body: videoBytes,
+        });
+        if (!putRes.ok) {
+          throw new Error(`TikTok binary upload failed (${putRes.status}).`);
+        }
+        publishedIds.tiktok = publishId;
+      } catch (err) {
+        errors.push(`tiktok: ${err instanceof Error ? err.message : 'Upload failed'}`);
       }
     } else {
       errors.push(`${platform}: Official OAuth connection required before live publishing.`);

@@ -46,6 +46,8 @@ import { runAutonomousQaChecks } from '@/lib/ame/quality-safety';
 import { listStoredSocialConnections } from '@/lib/social/connections-store';
 import { SocialPlatform, SocialPostItem } from '@/lib/social/manager';
 
+export const maxDuration = 60;
+
 export async function GET() {
   const session = await getServerAdminSession();
   if (!session) {
@@ -219,7 +221,7 @@ export async function POST(req: NextRequest) {
       if (!row) {
         return NextResponse.json({ error: 'Calendar item not found.' }, { status: 404 });
       }
-      if (!['READY', 'SCHEDULED', 'RETRY_PENDING'].includes(row.status)) {
+      if (!['READY', 'SCHEDULED', 'RETRY_PENDING', 'FAILED'].includes(row.status)) {
         return NextResponse.json(
           { error: `Cannot publish item in status "${row.status}". Must pass QA first.` },
           { status: 409 }

@@ -119,6 +119,32 @@ export async function upsertSocialConnection(params: {
   }
 }
 
+export async function updateStoredSocialToken(params: {
+  platform: ConnectionPlatform;
+  rawAccessToken: string;
+  expiresAtIso?: string | null;
+}): Promise<void> {
+  const cfg = getSupabaseServerConfig();
+  if (!cfg) return;
+  await fetch(
+    `${cfg.url}/rest/v1/social_connections?platform=eq.${encodeURIComponent(params.platform)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: `Bearer ${cfg.serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        access_token_encrypted: encryptSecret(params.rawAccessToken),
+        token_expires_at: params.expiresAtIso ?? null,
+        connection_status: 'connected',
+        updated_at: new Date().toISOString(),
+      }),
+    }
+  ).catch(() => {});
+}
+
 export async function disconnectSocialPlatform(platform: ConnectionPlatform): Promise<void> {
   const cfg = getSupabaseServerConfig();
   if (!cfg) return;

@@ -40,6 +40,8 @@ import {
   buildUniqueVisualPrompt,
   isDuplicateMediaUrl,
   isStaticFallbackUrl,
+  isVideoAssetUrl,
+  needsVideoAsset,
 } from '@/lib/ame/creative-pipeline';
 import crypto from 'crypto';
 
@@ -615,5 +617,13 @@ describe('EXCHANGE Ecosystem — Core Rules, Vault Custody, ExP & Brand Config',
     });
     const usedTemplates = new Set(diversePlan.map((p) => p.templateId));
     expect(usedTemplates.size).toBeGreaterThanOrEqual(3);
+
+    expect(needsVideoAsset({ platform: 'youtube', format: 'short' })).toBe(true);
+    expect(needsVideoAsset({ platform: 'instagram', format: 'reel' })).toBe(true);
+    expect(needsVideoAsset({ platform: 'facebook', format: 'reel' })).toBe(true);
+    expect(needsVideoAsset({ platform: 'tiktok', format: 'reel' })).toBe(true);
+    expect(needsVideoAsset({ platform: 'instagram', format: 'carousel' })).toBe(false);
+    expect(isVideoAssetUrl('https://zsecmcqzlchtgpdqalew.supabase.co/storage/v1/object/public/ame-creatives/ame-reel-1.mp4')).toBe(true);
+    expect(isVideoAssetUrl('https://www.babbalexchange.com/api/ame/render/1.png')).toBe(false);
   });
 });
