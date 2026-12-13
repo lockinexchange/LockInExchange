@@ -4,7 +4,11 @@ import {
   SocialPostItem,
   SocialPostStatus,
 } from '@/lib/social/manager';
-import { getDecryptedSocialToken, updateStoredSocialToken } from '@/lib/social/connections-store';
+import {
+  getDecryptedSocialToken,
+  markSocialConnectionExpired,
+  updateStoredSocialToken,
+} from '@/lib/social/connections-store';
 import { publishToFacebookPage, publishToInstagramBusiness } from '@/lib/social/meta';
 import { isDuplicateMediaUrl, isStaticFallbackUrl, listRecentlyPublishedMediaUrls } from '@/lib/ame/creative-pipeline';
 import { BRAND } from '@/lib/brand/config';
@@ -501,6 +505,9 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
               expiresAtIso,
             });
           } else if (!refRes.ok) {
+            if (refData?.error === 'invalid_grant') {
+              await markSocialConnectionExpired('youtube');
+            }
             throw new Error(
               refData?.error_description ||
                 refData?.error ||

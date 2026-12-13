@@ -2,6 +2,10 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['ffmpeg-static'],
+  outputFileTracingIncludes: {
+    '/api/cron/social-publish': ['./node_modules/ffmpeg-static/**/*'],
+    '/api/admin/ame': ['./node_modules/ffmpeg-static/**/*'],
+  },
   images: {
     remotePatterns: [
       {

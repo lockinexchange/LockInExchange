@@ -6,15 +6,23 @@ import { promisify } from 'util';
 
 const execFileAsync = promisify(execFile);
 
-function resolveFfmpegPath(): string {
+async function resolveFfmpegPath(): Promise<string> {
+  const candidates: string[] = [];
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const staticPath = require('ffmpeg-static') as string | null;
-    if (staticPath && staticPath.trim()) {
-      return staticPath;
-    }
+    if (staticPath && staticPath.trim()) candidates.push(staticPath);
   } catch {
-    // fallback to system ffmpeg if available
+    // ignore
+  }
+  candidates.push(path.join(process.cwd(), 'node_modules/ffmpeg-static/ffmpeg'));
+  for (const c of candidates) {
+    try {
+      await fs.access(c);
+      return c;
+    } catch {
+      // keep trying
+    }
   }
   return 'ffmpeg';
 }
@@ -45,7 +53,7 @@ export async function generateReelMp4FromImageUrl(params: {
   }
 
   await fs.writeFile(inPath, imgBuf);
-  const ffmpegBin = resolveFfmpegPath();
+  const ffmpegBin = await resolveFfmpegPath();
 
   try {
     const fadeOutStart = Math.max(0.5, duration - 0.5).toFixed(2);
