@@ -36,11 +36,11 @@ export async function GET() {
 
   const accounts = baseAccounts.map((acc) => {
     const dbConn = storedConnections.find((c) => c.platform === acc.platform);
-    if (dbConn && dbConn.connection_status === 'connected') {
+    if (dbConn && (dbConn.connection_status === 'connected' || dbConn.connection_status === 'expired')) {
       return {
         ...acc,
         accountHandle: dbConn.account_handle || acc.accountHandle,
-        connectionStatus: 'connected' as const,
+        connectionStatus: dbConn.connection_status,
         lastCheckedAt: dbConn.updated_at,
       };
     }

@@ -13,7 +13,7 @@ export interface ConnectedSocialAccount {
   platform: SocialPlatform;
   displayName: string;
   accountHandle: string;
-  connectionStatus: 'connected' | 'not_connected' | 'blocked_missing_credentials';
+  connectionStatus: 'connected' | 'not_connected' | 'expired' | 'blocked_missing_credentials';
   requiredEnvVars: string[];
   capabilities: string[];
   lastCheckedAt: string;

@@ -797,10 +797,14 @@ export default function AdminDashboardPage() {
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         acc.connectionStatus === 'connected'
                           ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-800'
+                          : acc.connectionStatus === 'expired'
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-amber-50 text-amber-800'
                       }`}
                     >
-                      {acc.connectionStatus.replaceAll('_', ' ')}
+                      {acc.connectionStatus === 'expired'
+                        ? 'expired — reconnect'
+                        : acc.connectionStatus.replaceAll('_', ' ')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">{acc.accountHandle}</p>
