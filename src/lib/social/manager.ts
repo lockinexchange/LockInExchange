@@ -102,11 +102,11 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     },
     {
       platform: 'linkedin',
-      displayName: 'LinkedIn Company Page',
+      displayName: 'LinkedIn Profile',
       accountHandle: 'Babbal Exchange',
       connectionStatus: hasLinkedin ? 'not_connected' : 'blocked_missing_credentials',
       requiredEnvVars: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
-      capabilities: ['B2B Updates', 'Business Exchange Highlights'],
+      capabilities: ['Image + Text Posts (w_member_social; Company Page requires LinkedIn Community Management API)'],
       lastCheckedAt: now,
     },
   ];

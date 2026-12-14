@@ -221,7 +221,12 @@ export function generateRolling30DayPlan(params: {
 }): PlannedCalendarItem[] {
   const start = params.startDate ? new Date(params.startDate) : new Date();
   const topics = params.topics?.length ? params.topics : INITIAL_SEO_AEO_GEO_TOPICS;
-  const slots = ['09:30', '13:00', '18:30'];
+  // Schedule before Vercel daily cron (05:00 UTC / 10:45 AM NPT) so every day's batch publishes on its intended date
+  const slotMinutesUtc: Array<[number, number]> = [
+    [4, 15], // 10:00 AM NPT
+    [4, 30], // 10:15 AM NPT
+    [4, 45], // 10:30 AM NPT
+  ];
   const items: PlannedCalendarItem[] = [];
   const usedCaptions: string[] = [];
 
@@ -237,8 +242,8 @@ export function generateRolling30DayPlan(params: {
       topicCursor++;
 
       const sched = new Date(start.getTime() + (i * dayStep + 1) * 86400_000);
-      const [hh, mm] = slots[i % slots.length].split(':').map(Number);
-      sched.setUTCHours((hh - 5 + 24) % 24, mm, 0, 0); // Asia/Kathmandu approximate offset
+      const [utcH, utcM] = slotMinutesUtc[i % slotMinutesUtc.length];
+      sched.setUTCHours(utcH, utcM, 0, 0);
 
       const dateTag = sched.toISOString().slice(0, 10);
       const utmCampaign = `ame_${topic.pillar}`;
