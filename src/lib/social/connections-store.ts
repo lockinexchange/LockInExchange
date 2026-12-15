@@ -56,6 +56,7 @@ export async function getDecryptedSocialToken(platform: ConnectionPlatform): Pro
   pageId: string | null;
   accessToken: string;
   handle: string;
+  scopes: string[];
 } | null> {
   const all = await listStoredSocialConnections();
   const row = all.find(
@@ -68,6 +69,7 @@ export async function getDecryptedSocialToken(platform: ConnectionPlatform): Pro
       pageId: row.external_page_id,
       accessToken: decryptSecret(row.access_token_encrypted),
       handle: row.account_handle,
+      scopes: Array.isArray(row.scopes) ? row.scopes : [],
     };
   } catch {
     return null;

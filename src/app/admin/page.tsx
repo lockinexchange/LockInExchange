@@ -754,11 +754,11 @@ export default function AdminDashboardPage() {
                   Connect TikTok (Login Kit)
                 </a>
                 <a
-                  href="/api/social/linkedin/connect"
+                  href="/api/social/linkedin/connect?mode=org"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#0A66C2] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#004182]"
                 >
                   <Share2 className="h-3.5 w-3.5 text-white" />
-                  Connect LinkedIn
+                  Connect LinkedIn Company Page
                 </a>
                 <a
                   href="/api/social/youtube/connect"
@@ -804,11 +804,18 @@ export default function AdminDashboardPage() {
                     >
                       {acc.connectionStatus === 'expired'
                         ? 'expired — reconnect'
-                        : acc.connectionStatus.replaceAll('_', ' ')}
+                        : acc.connectionStatus === 'needs_reconnect'
+                          ? 'company scope needed'
+                          : acc.connectionStatus.replaceAll('_', ' ')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">{acc.accountHandle}</p>
                   <p className="text-[11px] text-slate-600">{acc.capabilities.join(' · ')}</p>
+                  {acc.note && (
+                    <p className="rounded-lg bg-amber-50 p-2 text-[10px] font-semibold text-amber-800">
+                      {acc.note}
+                    </p>
+                  )}
                   <p className="rounded-lg bg-slate-50 p-2 font-mono text-[10px] text-slate-600">
                     Env vars: {acc.requiredEnvVars.join(', ')}
                   </p>

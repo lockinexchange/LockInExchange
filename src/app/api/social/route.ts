@@ -37,10 +37,15 @@ export async function GET() {
   const accounts = baseAccounts.map((acc) => {
     const dbConn = storedConnections.find((c) => c.platform === acc.platform);
     if (dbConn && (dbConn.connection_status === 'connected' || dbConn.connection_status === 'expired')) {
+      const hasOrgScope = Array.isArray(dbConn.scopes) && dbConn.scopes.includes('w_organization_social');
+      const isLinkedinMemberOnly = acc.platform === 'linkedin' && !hasOrgScope;
       return {
         ...acc,
         accountHandle: dbConn.account_handle || acc.accountHandle,
-        connectionStatus: dbConn.connection_status,
+        connectionStatus: isLinkedinMemberOnly ? 'needs_reconnect' : dbConn.connection_status,
+        note: isLinkedinMemberOnly
+          ? 'Connected to personal profile only (w_member_social). Publishing blocked until a dedicated LinkedIn Community Management API app (w_organization_social) is connected.'
+          : undefined,
         lastCheckedAt: dbConn.updated_at,
       };
     }

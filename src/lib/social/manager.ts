@@ -13,9 +13,10 @@ export interface ConnectedSocialAccount {
   platform: SocialPlatform;
   displayName: string;
   accountHandle: string;
-  connectionStatus: 'connected' | 'not_connected' | 'expired' | 'blocked_missing_credentials';
+  connectionStatus: 'connected' | 'not_connected' | 'expired' | 'needs_reconnect' | 'blocked_missing_credentials';
   requiredEnvVars: string[];
   capabilities: string[];
+  note?: string;
   lastCheckedAt: string;
 }
 
@@ -60,7 +61,10 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
   const now = new Date().toISOString();
   const hasMeta = Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET);
   const hasYoutube = Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET);
-  const hasLinkedin = Boolean(process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET);
+  const hasLinkedin = Boolean(
+    (process.env.LINKEDIN_ORG_CLIENT_ID && process.env.LINKEDIN_ORG_CLIENT_SECRET) ||
+      (process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET)
+  );
   const hasTiktok = Boolean(process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET);
 
   return [
@@ -102,11 +106,11 @@ export function getSocialAccountStatuses(): ConnectedSocialAccount[] {
     },
     {
       platform: 'linkedin',
-      displayName: 'LinkedIn Profile',
+      displayName: 'LinkedIn Company Page',
       accountHandle: 'Babbal Exchange',
       connectionStatus: hasLinkedin ? 'not_connected' : 'blocked_missing_credentials',
-      requiredEnvVars: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
-      capabilities: ['Image + Text Posts (w_member_social; Company Page requires LinkedIn Community Management API)'],
+      requiredEnvVars: ['LINKEDIN_ORG_CLIENT_ID', 'LINKEDIN_ORG_CLIENT_SECRET'],
+      capabilities: ['Company Page Posts (w_organization_social via LinkedIn Community Management API)'],
       lastCheckedAt: now,
     },
   ];

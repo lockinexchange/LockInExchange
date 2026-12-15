@@ -363,94 +363,176 @@ export async function publishSocialPostLive(post: SocialPostItem): Promise<{
     } else if (platform === 'linkedin') {
       const tokenData = await getDecryptedSocialToken('linkedin');
       if (!tokenData) {
-        errors.push('linkedin: Account not connected. Click "Connect LinkedIn" in Admin.');
+        errors.push('linkedin: Account not connected. Click "Connect LinkedIn Company Page" in Admin.');
+        continue;
+      }
+      const targetOrgUrn = tokenData.pageId?.startsWith('urn:li:organization:')
+        ? tokenData.pageId
+        : tokenData.accountId?.startsWith('urn:li:organization:')
+          ? tokenData.accountId
+          : null;
+      if (!targetOrgUrn || !tokenData.scopes.includes('w_organization_social')) {
+        errors.push(
+          'linkedin: Company Page permission (w_organization_social) is required so posts do not go to your personal profile. Connect a dedicated LinkedIn Community Management API app in Admin.'
+        );
         continue;
       }
       try {
-        let assetUrn: string | null = null;
+        const liRestHeaders = {
+          Authorization: `Bearer ${tokenData.accessToken}`,
+          'Content-Type': 'application/json',
+          'LinkedIn-Version': '202504',
+          'X-Restli-Protocol-Version': '2.0.0',
+        };
+        let restImageUrn: string | null = null;
+        let mediaBuf: ArrayBuffer | null = null;
+        let mediaContentType = 'image/png';
         if (!resolvedMedia.isVideo && resolvedMedia.url) {
           try {
-            const regRes = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${tokenData.accessToken}`,
-                'Content-Type': 'application/json',
-                'X-Restli-Protocol-Version': '2.0.0',
-              },
-              body: JSON.stringify({
-                registerUploadRequest: {
-                  recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
-                  owner: tokenData.accountId,
-                  serviceRelationships: [
-                    { relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' },
-                  ],
-                },
-              }),
-            });
-            const regData = await regRes.json().catch(() => ({}));
-            const uploadUrl =
-              regData?.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
-            const registeredAsset = regData?.value?.asset;
-            if (regRes.ok && uploadUrl && registeredAsset) {
-              const imgRes = await fetch(resolvedMedia.url, { cache: 'no-store' });
-              if (imgRes.ok) {
-                const imgBuf = await imgRes.arrayBuffer();
+            const imgRes = await fetch(resolvedMedia.url, { cache: 'no-store' });
+            if (imgRes.ok) {
+              mediaBuf = await imgRes.arrayBuffer();
+              mediaContentType = imgRes.headers.get('content-type') || 'image/png';
+              const initRes = await fetch('https://api.linkedin.com/rest/images?action=initializeUpload', {
+                method: 'POST',
+                headers: liRestHeaders,
+                body: JSON.stringify({
+                  initializeUploadRequest: { owner: targetOrgUrn },
+                }),
+              });
+              const initData = await initRes.json().catch(() => ({}));
+              const uploadUrl = initData?.value?.uploadUrl;
+              const imageUrn = initData?.value?.image;
+              if (initRes.ok && uploadUrl && imageUrn) {
                 const putRes = await fetch(uploadUrl, {
                   method: 'PUT',
                   headers: {
                     Authorization: `Bearer ${tokenData.accessToken}`,
-                    'Content-Type': imgRes.headers.get('content-type') || 'image/png',
+                    'Content-Type': mediaContentType,
                   },
-                  body: imgBuf,
+                  body: mediaBuf,
                 });
-                if (putRes.ok) assetUrn = registeredAsset;
+                if (putRes.ok) restImageUrn = imageUrn;
               }
             }
           } catch {
-            // non-fatal: fall back to text post cleanly
+            // non-fatal: fall back cleanly
           }
         }
 
-        const shareContent = assetUrn
-          ? {
-              shareCommentary: { text: fullCaption },
-              shareMediaCategory: 'IMAGE',
-              media: [
-                {
-                  status: 'READY',
-                  media: assetUrn,
-                  title: { text: post.caption.split('\n')[0].slice(0, 80) || 'Babbal Exchange' },
-                },
-              ],
-            }
-          : {
-              shareCommentary: { text: fullCaption },
-              shareMediaCategory: 'NONE',
-            };
-
-        const liRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${tokenData.accessToken}`,
-            'Content-Type': 'application/json',
-            'X-Restli-Protocol-Version': '2.0.0',
+        const restPostBody: Record<string, unknown> = {
+          author: targetOrgUrn,
+          commentary: fullCaption,
+          visibility: 'PUBLIC',
+          distribution: {
+            feedDistribution: 'MAIN_FEED',
+            targetEntities: [],
+            thirdPartyDistributionChannels: [],
           },
-          body: JSON.stringify({
-            author: tokenData.accountId,
-            lifecycleState: 'PUBLISHED',
-            specificContent: {
-              'com.linkedin.ugc.ShareContent': shareContent,
+          lifecycleState: 'PUBLISHED',
+          isReshareDisabledByAuthor: false,
+        };
+        if (restImageUrn) {
+          restPostBody.content = {
+            media: {
+              title: post.caption.split('\n')[0].slice(0, 80) || 'Babbal Exchange',
+              id: restImageUrn,
             },
-            visibility: {
-              'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
-            },
-          }),
-        });
-        const liData = await liRes.json().catch(() => ({}));
-        if (!liRes.ok) {
-          throw new Error(liData.message || `LinkedIn API error (${liRes.status})`);
+          };
         }
-        publishedIds.linkedin = liData.id || liRes.headers.get('x-restli-id') || 'published';
+
+        const liRes = await fetch('https://api.linkedin.com/rest/posts', {
+          method: 'POST',
+          headers: liRestHeaders,
+          body: JSON.stringify(restPostBody),
+        });
+        if (liRes.ok) {
+          const liData = await liRes.json().catch(() => ({}));
+          publishedIds.linkedin = liRes.headers.get('x-restli-id') || liData.id || 'published';
+        } else if (liRes.status === 404 || liRes.status === 426) {
+          // Fallback to /v2/ugcPosts while strictly preserving targetOrgUrn as author
+          let v2AssetUrn: string | null = null;
+          if (mediaBuf) {
+            try {
+              const regRes = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${tokenData.accessToken}`,
+                  'Content-Type': 'application/json',
+                  'X-Restli-Protocol-Version': '2.0.0',
+                },
+                body: JSON.stringify({
+                  registerUploadRequest: {
+                    recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
+                    owner: targetOrgUrn,
+                    serviceRelationships: [
+                      { relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' },
+                    ],
+                  },
+                }),
+              });
+              const regData = await regRes.json().catch(() => ({}));
+              const uploadUrl =
+                regData?.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
+              const registeredAsset = regData?.value?.asset;
+              if (regRes.ok && uploadUrl && registeredAsset) {
+                const putRes = await fetch(uploadUrl, {
+                  method: 'PUT',
+                  headers: {
+                    Authorization: `Bearer ${tokenData.accessToken}`,
+                    'Content-Type': mediaContentType,
+                  },
+                  body: mediaBuf,
+                });
+                if (putRes.ok) v2AssetUrn = registeredAsset;
+              }
+            } catch {
+              // non-fatal text fallback
+            }
+          }
+          const shareContent = v2AssetUrn
+            ? {
+                shareCommentary: { text: fullCaption },
+                shareMediaCategory: 'IMAGE',
+                media: [
+                  {
+                    status: 'READY',
+                    media: v2AssetUrn,
+                    title: { text: post.caption.split('\n')[0].slice(0, 80) || 'Babbal Exchange' },
+                  },
+                ],
+              }
+            : {
+                shareCommentary: { text: fullCaption },
+                shareMediaCategory: 'NONE',
+              };
+          const v2Res = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${tokenData.accessToken}`,
+              'Content-Type': 'application/json',
+              'X-Restli-Protocol-Version': '2.0.0',
+            },
+            body: JSON.stringify({
+              author: targetOrgUrn,
+              lifecycleState: 'PUBLISHED',
+              specificContent: {
+                'com.linkedin.ugc.ShareContent': shareContent,
+              },
+              visibility: {
+                'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
+              },
+            }),
+          });
+          const v2Data = await v2Res.json().catch(() => ({}));
+          if (!v2Res.ok) {
+            throw new Error(v2Data.message || `LinkedIn API error (${v2Res.status})`);
+          }
+          publishedIds.linkedin = v2Data.id || v2Res.headers.get('x-restli-id') || 'published';
+        } else {
+          const liData = await liRes.json().catch(() => ({}));
+          throw new Error(liData.message || `LinkedIn REST API error (${liRes.status})`);
+        }
       } catch (err) {
         errors.push(`linkedin: ${err instanceof Error ? err.message : 'Publish failed'}`);
       }

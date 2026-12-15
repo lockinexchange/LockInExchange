@@ -4,6 +4,8 @@ import { getServerAdminSession } from '@/lib/auth/admin-session';
 import { upsertSocialConnection } from '@/lib/social/connections-store';
 import { BRAND } from '@/lib/brand/config';
 
+const DEFAULT_BABBAL_ORG_URN = 'urn:li:organization:144218551';
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const errParam = sp.get('error_description') || sp.get('error');
@@ -26,13 +28,20 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const clientId = process.env.LINKEDIN_CLIENT_ID?.trim() || '';
-  const clientSecret = process.env.LINKEDIN_CLIENT_SECRET?.trim() || '';
+  const isOrgApp = state.startsWith('org:');
+  const clientId =
+    (isOrgApp ? process.env.LINKEDIN_ORG_CLIENT_ID?.trim() : null) ||
+    process.env.LINKEDIN_CLIENT_ID?.trim() ||
+    '';
+  const clientSecret =
+    (isOrgApp ? process.env.LINKEDIN_ORG_CLIENT_SECRET?.trim() : null) ||
+    process.env.LINKEDIN_CLIENT_SECRET?.trim() ||
+    '';
   const redirectUri = `${BRAND.url}/api/social/linkedin/callback`;
   const session = await getServerAdminSession();
 
   try {
-    // 1. Exchange code for OAuth 2.0 access token
+    // 1. Exchange authorization code for OAuth 2.0 access token
     const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -51,36 +60,115 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 2. Fetch member identity (OpenID Connect userinfo) to get author URN
+    const grantedScopes = typeof tokenData.scope === 'string'
+      ? tokenData.scope.split(/[\s,]+/).filter(Boolean)
+      : isOrgApp
+        ? ['r_organization_social', 'w_organization_social', 'rw_organization_admin']
+        : ['openid', 'profile', 'email', 'w_member_social'];
+
+    const expiresAtIso = tokenData.expires_in
+      ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString()
+      : null;
+
+    // 2. Company Page identity resolution when w_organization_social / rw_organization_admin is granted
+    let orgUrn = DEFAULT_BABBAL_ORG_URN;
+    let orgName = 'Babbal Exchange (Company Page)';
+    let hasOrgPublish = grantedScopes.includes('w_organization_social');
+
+    if (hasOrgPublish || isOrgApp) {
+      const aclRes = await fetch(
+        'https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED',
+        {
+          headers: {
+            Authorization: `Bearer ${tokenData.access_token}`,
+            'LinkedIn-Version': '202504',
+            'X-Restli-Protocol-Version': '2.0.0',
+          },
+        }
+      );
+      if (aclRes.ok) {
+        const aclData = await aclRes.json().catch(() => ({}));
+        const elements = Array.isArray(aclData.elements) ? aclData.elements : [];
+        const match =
+          elements.find((e: { organization?: string }) => e.organization === DEFAULT_BABBAL_ORG_URN) ||
+          elements[0];
+        if (match?.organization) {
+          orgUrn = match.organization;
+          hasOrgPublish = true;
+        }
+      }
+    }
+
+    if (hasOrgPublish) {
+      const orgNumericId = orgUrn.split(':').pop();
+      if (orgNumericId) {
+        const orgInfoRes = await fetch(
+          `https://api.linkedin.com/rest/organizations/${encodeURIComponent(orgNumericId)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${tokenData.access_token}`,
+              'LinkedIn-Version': '202504',
+              'X-Restli-Protocol-Version': '2.0.0',
+            },
+          }
+        );
+        if (orgInfoRes.ok) {
+          const orgInfo = await orgInfoRes.json().catch(() => ({}));
+          if (orgInfo?.localizedName) {
+            orgName = `${orgInfo.localizedName} (Company Page)`;
+          }
+        }
+      }
+
+      await upsertSocialConnection({
+        platform: 'linkedin',
+        displayName: 'LinkedIn Company Page',
+        accountHandle: orgName,
+        externalAccountId: orgUrn,
+        externalPageId: orgUrn,
+        rawAccessToken: tokenData.access_token,
+        expiresAtIso,
+        scopes: grantedScopes,
+        connectedByUserId: session?.userId ?? null,
+      });
+
+      const res = NextResponse.redirect(
+        `${BRAND.url}/admin?tab=social&meta_connected=${encodeURIComponent(
+          `Connected LinkedIn Company Page (${orgName})! Ready to post as Babbal Exchange.`
+        )}`
+      );
+      res.cookies.set('babbal_linkedin_oauth_state', '', { maxAge: 0, path: '/' });
+      return res;
+    }
+
+    // 3. Fallback: Member profile identity (OpenID Connect) — note Company Page posting requires Community Management API
     const profileRes = await fetch('https://api.linkedin.com/v2/userinfo', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });
     const profile = await profileRes.json().catch(() => ({}));
     const memberSub = profile.sub as string | undefined;
     if (!memberSub) {
-      throw new Error('LinkedIn did not return member sub. Ensure "Sign In with LinkedIn using OpenID Connect" is enabled.');
+      throw new Error(
+        'LinkedIn did not grant w_organization_social or return a member profile. Ensure Community Management API is approved.'
+      );
     }
 
     const displayName = profile.name || 'Babbal Exchange LinkedIn';
-    const expiresAtIso = tokenData.expires_in
-      ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString()
-      : null;
-
     await upsertSocialConnection({
       platform: 'linkedin',
-      displayName: 'LinkedIn',
-      accountHandle: displayName,
+      displayName: 'LinkedIn (Personal Profile Only)',
+      accountHandle: `${displayName} — awaiting Company Page API`,
       externalAccountId: `urn:li:person:${memberSub}`,
-      externalPageId: 'urn:li:organization:144218551',
+      externalPageId: DEFAULT_BABBAL_ORG_URN,
       rawAccessToken: tokenData.access_token,
       expiresAtIso,
-      scopes: ['openid', 'profile', 'email', 'w_member_social'],
+      scopes: grantedScopes,
       connectedByUserId: session?.userId ?? null,
     });
 
     const res = NextResponse.redirect(
-      `${BRAND.url}/admin?tab=social&meta_connected=${encodeURIComponent(
-        `Connected LinkedIn (${displayName})! Ready to publish updates.`
+      `${BRAND.url}/admin?tab=social&meta_error=${encodeURIComponent(
+        `Connected as personal profile (${displayName}) ONLY. LinkedIn Company Page posting is paused until LINKEDIN_ORG_CLIENT_ID (Community Management API app) is connected.`
       )}`
     );
     res.cookies.set('babbal_linkedin_oauth_state', '', { maxAge: 0, path: '/' });
