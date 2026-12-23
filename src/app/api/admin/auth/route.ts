@@ -4,6 +4,9 @@ import {
   createAdminSessionToken,
   getServerAdminSession,
 } from '@/lib/auth/admin-session';
+import { getPermissionsForRoles } from '@/lib/auth/rbac';
+import { recordSecurityAudit } from '@/lib/auth/audit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { AdminRole } from '@/lib/types';
 
 function getSupabaseEnv() {
@@ -27,11 +30,27 @@ export async function GET() {
       id: session.userId,
       email: session.email,
       roles: session.roles,
+      permissions: getPermissionsForRoles(session.roles),
     },
   });
 }
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`admin-auth:${ip}`, 10, 15 * 60_000);
+  if (!rl.allowed) {
+    await recordSecurityAudit({
+      action: 'admin.login.rate_limited',
+      targetType: 'admin_session',
+      status: 'denied',
+      ip,
+    });
+    return NextResponse.json(
+      { error: 'Too many login attempts. Please wait 15 minutes and try again.' },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = (await req.json()) as { email?: string; password?: string };
     const email = (body.email || '').trim().toLowerCase();
@@ -55,15 +74,48 @@ export async function POST(req: NextRequest) {
 
     const authData = await authRes.json();
     if (!authRes.ok || !authData?.user?.id) {
-      return NextResponse.json(
-        { error: 'Invalid email or password.' },
-        { status: 401 }
-      );
+      await recordSecurityAudit({
+        actorEmail: email,
+        action: 'admin.login.failed',
+        targetType: 'admin_session',
+        status: 'denied',
+        ip,
+      });
+      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
 
     const userId = authData.user.id as string;
 
-    // 2. Verify user has at least one admin role in public.user_roles
+    // 2. Check account_status in public.profiles
+    const profRes = await fetch(
+      `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=account_status&limit=1`,
+      {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+        },
+      }
+    );
+    if (profRes.ok) {
+      const profRows = (await profRes.json()) as Array<{ account_status?: string }>;
+      if (profRows[0]?.account_status && profRows[0].account_status !== 'active') {
+        await recordSecurityAudit({
+          actorId: userId,
+          actorEmail: email,
+          action: 'admin.login.suspended_blocked',
+          targetType: 'admin_session',
+          targetId: userId,
+          status: 'denied',
+          ip,
+        });
+        return NextResponse.json(
+          { error: 'This administrator account is suspended.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // 3. Verify user has at least one admin role in public.user_roles
     const roleRes = await fetch(
       `${url}/rest/v1/user_roles?user_id=eq.${encodeURIComponent(userId)}&select=role`,
       {
@@ -76,6 +128,15 @@ export async function POST(req: NextRequest) {
 
     const roleRows = (await roleRes.json()) as Array<{ role: AdminRole }>;
     if (!roleRes.ok || !Array.isArray(roleRows) || roleRows.length === 0) {
+      await recordSecurityAudit({
+        actorId: userId,
+        actorEmail: email,
+        action: 'admin.login.denied_no_role',
+        targetType: 'admin_session',
+        targetId: userId,
+        status: 'denied',
+        ip,
+      });
       return NextResponse.json(
         { error: 'This account does not have Administrator privileges.' },
         { status: 403 }
@@ -89,9 +150,26 @@ export async function POST(req: NextRequest) {
       roles,
     });
 
+    await recordSecurityAudit({
+      actorId: userId,
+      actorEmail: authData.user.email || email,
+      actorRole: roles[0],
+      action: 'admin.login.success',
+      targetType: 'admin_session',
+      targetId: userId,
+      status: 'success',
+      ip,
+      metadata: { roles },
+    });
+
     const res = NextResponse.json({
       authenticated: true,
-      user: { id: userId, email: authData.user.email || email, roles },
+      user: {
+        id: userId,
+        email: authData.user.email || email,
+        roles,
+        permissions: getPermissionsForRoles(roles),
+      },
     });
 
     res.cookies.set(ADMIN_COOKIE_NAME, token, {
@@ -118,8 +196,16 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as { newPassword?: string };
+    const body = (await req.json()) as { currentPassword?: string; newPassword?: string };
+    const currentPassword = body.currentPassword || '';
     const newPassword = (body.newPassword || '').trim();
+
+    if (!currentPassword) {
+      return NextResponse.json(
+        { error: 'Current password is required to change your password.' },
+        { status: 400 }
+      );
+    }
     if (newPassword.length < 10) {
       return NextResponse.json(
         { error: 'New password must be at least 10 characters long.' },
@@ -127,7 +213,30 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const { url, serviceKey } = getSupabaseEnv();
+    const { url, anonKey, serviceKey } = getSupabaseEnv();
+
+    // Verify current password before permitting password change
+    const verifyRes = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email: session.email, password: currentPassword }),
+    });
+    if (!verifyRes.ok) {
+      await recordSecurityAudit({
+        actorId: session.userId,
+        actorEmail: session.email,
+        actorRole: session.roles[0],
+        action: 'admin.password_change.denied',
+        targetType: 'admin_user',
+        targetId: session.userId,
+        status: 'denied',
+      });
+      return NextResponse.json({ error: 'Current password is incorrect.' }, { status: 403 });
+    }
+
     const updateRes = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(session.userId)}`, {
       method: 'PUT',
       headers: {
@@ -146,6 +255,16 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    await recordSecurityAudit({
+      actorId: session.userId,
+      actorEmail: session.email,
+      actorRole: session.roles[0],
+      action: 'admin.password_changed',
+      targetType: 'admin_user',
+      targetId: session.userId,
+      status: 'success',
+    });
+
     return NextResponse.json({ ok: true, message: 'Password updated successfully.' });
   } catch (err) {
     return NextResponse.json(
@@ -156,6 +275,18 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE() {
+  const session = await getServerAdminSession();
+  if (session) {
+    await recordSecurityAudit({
+      actorId: session.userId,
+      actorEmail: session.email,
+      actorRole: session.roles[0],
+      action: 'admin.logout',
+      targetType: 'admin_session',
+      targetId: session.userId,
+      status: 'success',
+    });
+  }
   const res = NextResponse.json({ authenticated: false });
   res.cookies.set(ADMIN_COOKIE_NAME, '', {
     httpOnly: true,

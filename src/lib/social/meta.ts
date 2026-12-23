@@ -32,10 +32,15 @@ export function getMetaConfig() {
 function deriveAesKey(secretOverride?: string): Buffer {
   const raw =
     secretOverride ||
-    process.env.SOCIAL_TOKEN_ENCRYPTION_KEY ||
-    process.env.GUEST_TOKEN_PEPPER ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    'dev-fallback-secret-key';
+    process.env.SOCIAL_TOKEN_ENCRYPTION_KEY?.trim() ||
+    (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true'
+      ? 'vitest-only-social-encryption-key'
+      : process.env.NODE_ENV === 'development'
+        ? process.env.GUEST_TOKEN_PEPPER?.trim()
+        : undefined);
+  if (!raw) {
+    throw new Error('SOCIAL_TOKEN_ENCRYPTION_KEY is required and not configured.');
+  }
   return crypto.createHash('sha256').update(raw).digest();
 }
 

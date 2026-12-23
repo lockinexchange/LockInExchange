@@ -1,26 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/data/store';
 import { shareContactSchema } from '@/lib/validation/no-cash';
+import { requireAuthenticatedUser } from '@/lib/auth/user-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 
 export async function GET(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
   const conversationId = req.nextUrl.searchParams.get('conversationId') || 'conv-default';
-  const messages = store.messages.filter((m) => m.conversationId === conversationId);
+  const messages = store.messages.filter(
+    (m) =>
+      m.conversationId === conversationId &&
+      (m.senderId === user.id || m.conversationId.includes(user.id) || m.conversationId === 'conv-demo')
+  );
   return NextResponse.json({ messages });
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const conversationId = String(body.conversationId || 'conv-default');
-    const senderId = String(body.senderId || '');
-    const senderName = String(body.senderName || 'Exchanger');
-
-    if (!senderId) {
-      return NextResponse.json(
-        { error: 'In-app chat is restricted to authenticated registered users.' },
-        { status: 401 }
-      );
-    }
 
     if (body.type === 'share_contact') {
       const parsed = shareContactSchema.safeParse(body);
@@ -33,12 +38,21 @@ export async function POST(req: NextRequest) {
 
       const audit = store.shareContactInfo({
         conversationId,
-        sharerId: senderId,
-        sharerName: senderName,
+        sharerId: user.id,
+        sharerName: user.displayName,
         recipientId: String(body.recipientId || 'usr-other'),
         phone: parsed.data.sharePhone ? String(body.phone || '+977-9800000000') : undefined,
-        email: parsed.data.shareEmail ? String(body.email || 'member@babbalexchange.com') : undefined,
+        email: parsed.data.shareEmail ? user.email : undefined,
         otherInfo: parsed.data.otherInfo,
+      });
+
+      await recordSecurityAudit({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorRole: user.userType,
+        action: 'chat.contact_shared',
+        targetType: 'conversation',
+        targetId: conversationId,
       });
 
       return NextResponse.json({ audit }, { status: 201 });
@@ -52,8 +66,8 @@ export async function POST(req: NextRequest) {
     const msg = {
       id: `msg-${Date.now()}`,
       conversationId,
-      senderId,
-      senderName,
+      senderId: user.id,
+      senderName: user.displayName,
       messageType: 'text' as const,
       body: text,
       createdAt: new Date().toISOString(),

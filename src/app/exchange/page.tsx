@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeftRight,
   CheckCircle2,
+  Lock,
   MessageSquare,
   Send,
   Share2,
@@ -12,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ExchangeProposal, Listing } from '@/lib/types';
+import { useAuth } from '@/components/AuthContext';
 
 interface ChatMsg {
   id: string;
@@ -23,11 +25,12 @@ interface ChatMsg {
 }
 
 function ExchangeHubContent() {
+  const { user, authReady, openAuthModal } = useAuth();
   const searchParams = useSearchParams();
   const targetId = searchParams.get('target') || 'lst-1';
 
-  const [activeUserId, setActiveUserId] = useState<'usr-maya' | 'usr-aarav'>('usr-maya');
-  const activeUserName = activeUserId === 'usr-maya' ? 'Maya Gurung' : 'Aarav Shrestha';
+  const activeUserId = user?.id || '';
+  const activeUserName = user?.displayName || '';
 
   const [targetListing, setTargetListing] = useState<Listing | null>(null);
   const [myListings, setMyListings] = useState<Listing[]>([]);
@@ -46,6 +49,7 @@ function ExchangeHubContent() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function loadAll() {
+    if (!user) return;
     const [lstRes, propRes, chatRes] = await Promise.all([
       fetch('/api/listings').then((r) => r.json()),
       fetch('/api/proposals').then((r) => r.json()),
@@ -53,15 +57,49 @@ function ExchangeHubContent() {
     ]);
     const allListings: Listing[] = lstRes.listings || [];
     setTargetListing(allListings.find((l) => l.id === targetId) || allListings[0] || null);
-    setMyListings(allListings.filter((l) => l.ownerId === activeUserId));
+    setMyListings(allListings.filter((l) => l.ownerId === user.id));
     setProposals(propRes.proposals || []);
     setMessages(chatRes.messages || []);
   }
 
   useEffect(() => {
-    loadAll();
+    if (user) {
+      loadAll();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetId, activeUserId]);
+  }, [targetId, user]);
+
+  if (!authReady) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-slate-500">
+        Loading Exchange Hub...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Sign In to Access Exchange Hub</h1>
+          <p className="text-xs text-slate-600">
+            Sending cashless EX Proposals, confirming completions for ExP, and in-app chat require an
+            authenticated Babbal Exchange account.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal({ mode: 'signin', redirectTo: '/exchange' })}
+            className="w-full rounded-xl bg-teal-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-teal-800"
+          >
+            Sign In / Create Account
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   async function submitProposal(e: React.FormEvent) {
     e.preventDefault();
@@ -157,7 +195,7 @@ function ExchangeHubContent() {
         conversationId: 'conv-demo',
         senderId: activeUserId,
         senderName: activeUserName,
-        recipientId: activeUserId === 'usr-maya' ? 'usr-aarav' : 'usr-maya',
+        recipientId: targetListing?.ownerId || 'counterparty',
         sharePhone,
         shareEmail,
         otherInfo,
@@ -179,15 +217,8 @@ function ExchangeHubContent() {
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
-          <span className="font-semibold text-slate-500">Acting as:</span>
-          <select
-            value={activeUserId}
-            onChange={(e) => setActiveUserId(e.target.value as 'usr-maya' | 'usr-aarav')}
-            className="font-bold text-teal-700 focus:outline-none"
-          >
-            <option value="usr-maya">Maya Gurung (Proposer)</option>
-            <option value="usr-aarav">Aarav Shrestha (Listing Owner)</option>
-          </select>
+          <span className="font-semibold text-slate-500">Signed in as:</span>
+          <span className="font-bold text-teal-700">{activeUserName}</span>
         </div>
       </div>
 

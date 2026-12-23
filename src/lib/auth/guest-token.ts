@@ -1,7 +1,13 @@
 import crypto from 'crypto';
 
 function getPepper(): string {
-  return process.env.GUEST_TOKEN_PEPPER || 'dev-only-guest-token-pepper-change-in-prod';
+  const pepper = process.env.GUEST_TOKEN_PEPPER?.trim();
+  if (pepper) return pepper;
+
+  if (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') {
+    return 'vitest-only-guest-token-pepper';
+  }
+  throw new Error('GUEST_TOKEN_PEPPER is required and not configured.');
 }
 
 /**

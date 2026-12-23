@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { sbRest } from '@/lib/supabase/server-rest';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { store } from '@/lib/data/store';
 
 interface DbEventRow {
@@ -43,8 +45,8 @@ function mapEvent(r: DbEventRow) {
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get('scope') || 'public';
   if (scope === 'admin') {
-    const admin = await getServerAdminSession();
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await requireAdminPermission('events:approve');
+    if (auth.errorResponse) return auth.errorResponse;
     const res = await sbRest('events?select=*&order=created_at.desc&limit=100');
     if (res && res.ok) {
       const rows = (await res.json()) as DbEventRow[];
@@ -66,6 +68,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`events-post:${getClientIp(req)}`, 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: 'Rate limit exceeded. Please try again shortly.' }, { status: 429 });
+  }
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const title = String(body.title || '').trim();
@@ -145,8 +151,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (body.action === 'approve' || body.action === 'reject') {
-      const admin = await getServerAdminSession();
-      if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      const auth = await requireAdminPermission('events:approve');
+      if (auth.errorResponse) return auth.errorResponse;
       const approval_status = body.action === 'approve' ? 'approved' : 'rejected';
       const upd = await sbRest(`events?id=eq.${encodeURIComponent(eventId)}`, {
         method: 'PATCH',
@@ -156,6 +162,14 @@ export async function PATCH(req: NextRequest) {
       if (!upd || !upd.ok) {
         return NextResponse.json({ error: 'Could not update event status' }, { status: 400 });
       }
+      await recordSecurityAudit({
+        actorId: auth.session.userId,
+        actorEmail: auth.session.email,
+        actorRole: auth.session.roles[0],
+        action: `event.${body.action}`,
+        targetType: 'event',
+        targetId: eventId,
+      });
       revalidatePath('/ex-changeable');
       const rows = (await upd.json()) as DbEventRow[];
       return NextResponse.json({ ok: true, event: rows[0] ? mapEvent(rows[0]) : null });

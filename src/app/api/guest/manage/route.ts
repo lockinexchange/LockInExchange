@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache';
 import { store } from '@/lib/data/store';
 import { assertNoMonetaryFields } from '@/lib/validation/no-cash';
 import { isGuestTokenValid } from '@/lib/auth/guest-token';
+import { requireAuthenticatedUser } from '@/lib/auth/user-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { sbRest } from '@/lib/supabase/server-rest';
 import { getDbListingById } from '@/lib/data/db-listings';
 
@@ -133,17 +135,20 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json()) as { userId?: string; email?: string };
-  if (!body.userId || !body.email) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
+  if (!user.email) {
     return NextResponse.json(
-      { error: 'userId and email are required to claim listings' },
+      { error: 'A verified account email is required to claim guest listings.' },
       { status: 400 }
     );
   }
 
   let dbClaimed = 0;
-  if (UUID_RE.test(body.userId)) {
-    const emailLower = body.email.trim().toLowerCase();
+  if (UUID_RE.test(user.id)) {
+    const emailLower = user.email.trim().toLowerCase();
     const tokRes = await sbRest(
       `guest_tokens?contact_email=ilike.${encodeURIComponent(emailLower)}&revoked_at=is.null&select=id`
     );
@@ -153,7 +158,7 @@ export async function POST(req: NextRequest) {
         await sbRest(`listings?guest_token_id=eq.${encodeURIComponent(tok.id)}`, {
           method: 'PATCH',
           body: JSON.stringify({
-            owner_id: body.userId,
+            owner_id: user.id,
             guest_token_id: null,
             updated_at: new Date().toISOString(),
           }),
@@ -161,7 +166,7 @@ export async function POST(req: NextRequest) {
         await sbRest(`guest_tokens?id=eq.${encodeURIComponent(tok.id)}`, {
           method: 'PATCH',
           body: JSON.stringify({
-            claimed_by: body.userId,
+            claimed_by: user.id,
             claimed_at: new Date().toISOString(),
             revoked_at: new Date().toISOString(),
           }),
@@ -171,6 +176,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const memClaimed = store.claimGuestListings(body.userId, body.email);
-  return NextResponse.json({ claimedCount: dbClaimed + memClaimed });
+  const memClaimed = store.claimGuestListings(user.id, user.email);
+  const total = dbClaimed + memClaimed;
+  await recordSecurityAudit({
+    actorId: user.id,
+    actorEmail: user.email,
+    actorRole: user.userType,
+    action: 'guest_listings.claimed',
+    targetType: 'listing',
+    status: 'success',
+    metadata: { claimedCount: total },
+  });
+  return NextResponse.json({ claimedCount: total });
 }

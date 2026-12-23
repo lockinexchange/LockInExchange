@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { CsrCampaign, INITIAL_CSR_CAMPAIGNS } from '@/lib/csr/campaigns';
-import { hasPermission } from '@/lib/auth/rbac';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { sbRest } from '@/lib/supabase/server-rest';
-import { AdminRole } from '@/lib/types';
 
 const globalForCsr = globalThis as unknown as { __csrCampaigns?: CsrCampaign[] };
 const csrStore: CsrCampaign[] = globalForCsr.__csrCampaigns ?? [...INITIAL_CSR_CAMPAIGNS];
@@ -58,18 +57,10 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const body = (await req.json()) as Partial<CsrCampaign> & { actorRole?: AdminRole };
-  const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
-  if (!hasPermission(effectiveRoles, 'csr:manage')) {
-    return NextResponse.json(
-      { error: 'Not authorized to publish CSR campaigns.' },
-      { status: 403 }
-    );
-  }
+  const auth = await requireAdminPermission('csr:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const admin = auth.session;
+  const body = (await req.json()) as Partial<CsrCampaign>;
   if (!body.title || !body.description || !body.location) {
     return NextResponse.json(
       { error: 'Title, description, and location are required.' },
@@ -107,6 +98,14 @@ export async function POST(req: NextRequest) {
       );
     }
     const rows = (await dbRes.json()) as DbCsrRow[];
+    await recordSecurityAudit({
+      actorId: admin.userId,
+      actorEmail: admin.email,
+      actorRole: admin.roles[0],
+      action: 'csr.campaign_created',
+      targetType: 'csr_campaign',
+      targetId: rows[0]?.id,
+    });
     revalidatePath('/csr');
     return NextResponse.json({ campaign: mapCsrRow(rows[0]) }, { status: 201 });
   }

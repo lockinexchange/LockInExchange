@@ -1,17 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/data/store';
 import { assertNoMonetaryFields, createProposalSchema } from '@/lib/validation/no-cash';
+import { requireAuthenticatedUser } from '@/lib/auth/user-session';
+import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import { ProposalStatus } from '@/lib/types';
 
 export async function GET(req: NextRequest) {
-  const userId = req.nextUrl.searchParams.get('userId');
-  const proposals = userId
-    ? store.proposals.filter((p) => p.proposerId === userId || p.receiverId === userId)
-    : store.proposals;
-  return NextResponse.json({ proposals });
+  const auth = await requireAuthenticatedUser(req);
+  if (!auth.errorResponse) {
+    const proposals = store.proposals.filter(
+      (p) => p.proposerId === auth.user.id || p.receiverId === auth.user.id
+    );
+    return NextResponse.json({ proposals });
+  }
+
+  const admin = await getServerAdminSession();
+  if (admin && hasPermission(admin.roles, 'exchanges:investigate')) {
+    return NextResponse.json({ proposals: store.proposals });
+  }
+
+  return auth.errorResponse;
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
@@ -23,9 +39,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-
-    const proposerId = String(body.proposerId || 'usr-demo');
-    const proposerName = String(body.proposerName || 'Demo Exchanger');
 
     const offeredItems: Array<{ listingId?: string; title: string; description?: string }> = [];
     for (const lid of parsed.data.offeredListingIds) {
@@ -48,8 +61,8 @@ export async function POST(req: NextRequest) {
 
     const proposal = store.createProposal({
       targetListingId: parsed.data.targetListingId,
-      proposerId,
-      proposerName,
+      proposerId: user.id,
+      proposerName: user.displayName,
       offeredItems,
       message: parsed.data.message,
     });
@@ -64,17 +77,20 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
   try {
     const body = (await req.json()) as {
       proposalId: string;
-      actorId: string;
       action: 'transition' | 'confirm_completion';
       nextStatus?: ProposalStatus;
       counterItems?: Array<{ listingId?: string; title: string; description?: string }>;
     };
 
     if (body.action === 'confirm_completion') {
-      const result = store.confirmCompletion(body.proposalId, body.actorId);
+      const result = store.confirmCompletion(body.proposalId, user.id);
       return NextResponse.json(result);
     }
 
@@ -84,7 +100,7 @@ export async function PATCH(req: NextRequest) {
 
     const updated = store.transitionProposal(
       body.proposalId,
-      body.actorId,
+      user.id,
       body.nextStatus,
       body.counterItems
     );

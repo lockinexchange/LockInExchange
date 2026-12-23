@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BRAND } from '@/lib/brand/config';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
 import {
   ALL_NEPAL_PROVINCES,
   computeNepalCoverage,
@@ -45,10 +45,8 @@ async function sbFetch(path: string, init?: RequestInit) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getServerAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('schools:manage');
+  if (auth.errorResponse) return auth.errorResponse;
 
   const format = req.nextUrl.searchParams.get('format');
   const eventId = req.nextUrl.searchParams.get('eventId');
@@ -201,10 +199,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getServerAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('schools:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const session = auth.session;
 
   const body = (await req.json()) as Record<string, unknown>;
   const action = String(body.action || '');

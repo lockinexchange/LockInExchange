@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { hasPermission } from '@/lib/auth/rbac';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { sbRest } from '@/lib/supabase/server-rest';
-import { AdminRole } from '@/lib/types';
 import { SchoolApplication, SchoolAppStatus } from '@/lib/schools/types';
 
 const SEED_SCHOOL_APPS: SchoolApplication[] = [
@@ -73,10 +72,8 @@ function mapRow(r: DbSchoolAppRow): SchoolApplication {
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get('scope') || 'public';
   if (scope === 'admin') {
-    const admin = await getServerAdminSession();
-    if (!admin) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdminPermission('schools:manage');
+    if (auth.errorResponse) return auth.errorResponse;
     const dbRes = await sbRest('school_applications?select=*&order=created_at.desc');
     if (dbRes && dbRes.ok) {
       const rows = (await dbRes.json()) as DbSchoolAppRow[];
@@ -189,22 +186,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('schools:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const admin = auth.session;
   const body = (await req.json()) as {
     id: string;
     nextStatus: SchoolAppStatus;
-    actorRole?: AdminRole;
   };
-  const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
-  if (!hasPermission(effectiveRoles, 'schools:manage')) {
-    return NextResponse.json(
-      { error: 'Not authorized to review school applications.' },
-      { status: 403 }
-    );
-  }
 
   const dbRes = await sbRest(`school_applications?id=eq.${encodeURIComponent(body.id)}`, {
     method: 'PATCH',
@@ -222,6 +210,15 @@ export async function PATCH(req: NextRequest) {
     if (!rows[0]) {
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
+    await recordSecurityAudit({
+      actorId: admin.userId,
+      actorEmail: admin.email,
+      actorRole: admin.roles[0],
+      action: 'school_application.status_updated',
+      targetType: 'school_application',
+      targetId: body.id,
+      metadata: { nextStatus: body.nextStatus },
+    });
     return NextResponse.json({ application: mapRow(rows[0]) });
   }
 

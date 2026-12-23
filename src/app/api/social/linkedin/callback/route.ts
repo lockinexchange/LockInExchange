@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import { upsertSocialConnection } from '@/lib/social/connections-store';
 import { BRAND } from '@/lib/brand/config';
 
@@ -39,6 +40,9 @@ export async function GET(req: NextRequest) {
     '';
   const redirectUri = `${BRAND.url}/api/social/linkedin/callback`;
   const session = await getServerAdminSession();
+  if (!session || !hasPermission(session.roles, 'social:manage')) {
+    return NextResponse.json({ error: 'Unauthorized or missing social:manage permission.' }, { status: 401 });
+  }
 
   try {
     // 1. Exchange authorization code for OAuth 2.0 access token

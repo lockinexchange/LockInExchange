@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { sbRest } from '@/lib/supabase/server-rest';
 import { getPublicCmsState } from '@/lib/cms/store';
 
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get('scope') || 'public';
   if (scope === 'admin') {
-    const admin = await getServerAdminSession();
-    if (!admin) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdminPermission('communities:manage');
+    if (auth.errorResponse) return auth.errorResponse;
     const [settingsRes, annRes] = await Promise.all([
       sbRest('cms_site_settings?id=eq.homepage&select=*&limit=1'),
       sbRest('cms_announcements?select=*&order=created_at.desc&limit=100'),
@@ -28,10 +27,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('communities:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const admin = auth.session;
   const body = (await req.json()) as Record<string, unknown>;
   const action = String(body.action || '');
 
@@ -57,6 +55,14 @@ export async function POST(req: NextRequest) {
     }
     revalidatePath('/');
     const rows = await res.json();
+    await recordSecurityAudit({
+      actorId: admin.userId,
+      actorEmail: admin.email,
+      actorRole: admin.roles[0],
+      action: 'cms.homepage_updated',
+      targetType: 'cms_site_settings',
+      targetId: 'homepage',
+    });
     return NextResponse.json({ ok: true, homepage: rows[0] });
   }
 
@@ -115,10 +121,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('communities:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const admin = auth.session;
   const id = req.nextUrl.searchParams.get('id');
   if (!id) {
     return NextResponse.json({ error: 'Announcement id is required.' }, { status: 400 });
@@ -132,5 +137,13 @@ export async function DELETE(req: NextRequest) {
   revalidatePath('/');
   revalidatePath('/explore');
   revalidatePath('/ex-changeable');
+  await recordSecurityAudit({
+    actorId: admin.userId,
+    actorEmail: admin.email,
+    actorRole: admin.roles[0],
+    action: 'cms.announcement_deleted',
+    targetType: 'cms_announcements',
+    targetId: id,
+  });
   return NextResponse.json({ ok: true });
 }

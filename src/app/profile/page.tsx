@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Archive, Bell, CheckCircle2, KeyRound, User } from 'lucide-react';
+import { Archive, Bell, CheckCircle2, KeyRound, Lock, User } from 'lucide-react';
 import { VaultSubmission } from '@/lib/vault/state-machine';
+import { useAuth } from '@/components/AuthContext';
 
 export default function ProfilePage() {
+  const { user, authReady, openAuthModal } = useAuth();
   const [claimEmail, setClaimEmail] = useState('');
   const [claimResult, setClaimResult] = useState<string | null>(null);
   const [vaultItems, setVaultItems] = useState<VaultSubmission[]>([]);
@@ -21,21 +23,26 @@ export default function ProfilePage() {
   });
 
   async function loadMyVault() {
-    const res = await fetch('/api/vault?scope=mine&ownerId=usr-aarav');
-    const data = await res.json();
-    setVaultItems(data.items || []);
+    const res = await fetch('/api/vault?scope=mine');
+    if (res.ok) {
+      const data = await res.json();
+      setVaultItems(data.items || []);
+    }
   }
 
   useEffect(() => {
-    loadMyVault();
-  }, []);
+    if (user) {
+      setClaimEmail(user.email || '');
+      loadMyVault();
+    }
+  }, [user]);
 
   async function withdrawVaultSubmission(id: string) {
     setVaultMsg(null);
     const res = await fetch('/api/vault', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, nextStatus: 'withdrawn', actorRole: 'owner', actorId: 'usr-aarav' }),
+      body: JSON.stringify({ id, nextStatus: 'withdrawn' }),
     });
     const data = await res.json();
     if (res.ok) {
@@ -51,13 +58,49 @@ export default function ProfilePage() {
     const res = await fetch('/api/guest/manage', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: 'usr-aarav', email: claimEmail }),
+      body: JSON.stringify({}),
     });
     const data = await res.json();
+    if (!res.ok) {
+      setClaimResult(data.error || 'Could not claim guest listings.');
+      return;
+    }
     setClaimResult(
       data.claimedCount > 0
-        ? `Claimed ${data.claimedCount} guest listing(s) into your account!`
-        : 'No unclaimed guest listings found for that email.'
+        ? `Claimed ${data.claimedCount} guest listing(s) matching ${user?.email} into your account!`
+        : `No unclaimed guest listings found for ${user?.email}.`
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-slate-500">
+        Loading your Babbal Exchange profile...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Sign In to Your Profile</h1>
+          <p className="text-xs text-slate-600">
+            Your Babbal Exchange profile, Exchange Vault submissions, and guest listing claims are
+            protected and require an authenticated session.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal({ mode: 'signin', redirectTo: '/profile' })}
+            className="w-full rounded-xl bg-teal-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-teal-800"
+          >
+            Sign In / Create Account
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -69,9 +112,9 @@ export default function ProfilePage() {
             <User className="h-7 w-7" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900">Aarav Shrestha</h1>
+            <h1 className="text-xl font-extrabold text-slate-900">{user.displayName}</h1>
             <p className="text-xs text-slate-500">
-              Founding Exchanger · Kathmandu, NP · Personal contact hidden by default
+              {user.accountType} · {user.city || 'Kathmandu'}, {user.countryCode || 'NP'} · Personal contact hidden by default
             </p>
           </div>
         </div>
@@ -79,7 +122,7 @@ export default function ProfilePage() {
           href="/exp"
           className="rounded-xl bg-amber-50 px-4 py-2 text-xs font-extrabold text-amber-800 ring-1 ring-amber-200"
         >
-          150 ExP
+          View ExP
         </Link>
       </div>
 

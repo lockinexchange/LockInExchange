@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { getServerAdminSession, requireAdminPermission } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import {
   BABBAL_BRAND_DESIGN_SYSTEM,
   INITIAL_SEO_AEO_GEO_TOPICS,
@@ -53,6 +54,9 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!hasPermission(session.roles, 'social:manage') && !hasPermission(session.roles, 'ai_agents:supervise')) {
+    return NextResponse.json({ error: 'Forbidden: AME access requires social:manage or ai_agents:supervise.' }, { status: 403 });
+  }
 
   const [state, connections] = await Promise.all([
     getAmeDashboardState(),
@@ -90,10 +94,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getServerAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('social:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const session = auth.session;
 
   const body = (await req.json()) as {
     action?:

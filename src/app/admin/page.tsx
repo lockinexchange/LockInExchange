@@ -38,8 +38,9 @@ import { AdminMarketingEngine } from '@/components/AdminMarketingEngine';
 import { AdminSchoolCrm } from '@/components/AdminSchoolCrm';
 import { AdminAuthDiagnostics } from '@/components/AdminAuthDiagnostics';
 import { AdminCmsManager } from '@/components/AdminCmsManager';
+import { AdminRbacHub } from '@/components/AdminRbacHub';
 
-type AdminTab = 'overview' | 'cms' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'security';
+type AdminTab = 'overview' | 'cms' | 'ame' | 'school_crm' | 'listings' | 'social' | 'vault' | 'schools' | 'rbac' | 'security';
 
 interface AdminUser {
   id: string;
@@ -139,6 +140,7 @@ export default function AdminDashboardPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   // Change password state
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
 
@@ -230,7 +232,7 @@ export default function AdminDashboardPage() {
     const res = await fetch('/api/admin/auth', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ newPassword }),
+      body: JSON.stringify({ currentPassword, newPassword }),
     });
     const data = await res.json();
     setPasswordMsg(res.ok ? 'Password updated in Supabase Auth.' : data.error || 'Update failed.');
@@ -441,7 +443,7 @@ export default function AdminDashboardPage() {
               onChange={(e) => setActiveRole(e.target.value as AdminRole)}
               className="mt-0.5 rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-[#14B8A6] focus:outline-none"
             >
-              {ALL_ADMIN_ROLES.map((r) => (
+              {(adminUser?.roles?.length ? adminUser.roles : ALL_ADMIN_ROLES.slice(0, 0)).map((r) => (
                 <option key={r} value={r}>
                   {r}
                 </option>
@@ -469,6 +471,7 @@ export default function AdminDashboardPage() {
           { id: 'social', label: `Social Media & Scheduler (${posts.length})` },
           { id: 'vault', label: `Exchange Vault (${vaultItems.length})` },
           { id: 'schools', label: `Official Schools (${schoolApps.length})` },
+          { id: 'rbac', label: 'RBAC & Live Audit' },
           { id: 'security', label: 'AI, RBAC & Password' },
         ].map((t) => (
           <button
@@ -1307,6 +1310,10 @@ export default function AdminDashboardPage() {
       {/* 5b. NATIONAL SCHOOL INTELLIGENCE CRM & SEO AUDIT */}
       {tab === 'school_crm' && <AdminSchoolCrm />}
 
+      {tab === 'rbac' && (
+        <AdminRbacHub canAssignRoles={hasPermission(adminUser.roles, 'roles:assign')} />
+      )}
+
       {/* 6. AI AGENTS, RBAC & CHANGE PASSWORD */}
       {tab === 'security' && (
         <div className="space-y-6">
@@ -1316,7 +1323,20 @@ export default function AdminDashboardPage() {
               <KeyRound className="h-5 w-5 text-[#FF5733]" /> Change Super Admin Password
             </h2>
             <form onSubmit={handleChangePassword} className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[260px] flex-1">
+              <div className="min-w-[220px] flex-1">
+                <label className="block text-xs font-bold text-slate-600">
+                  Current Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs"
+                />
+              </div>
+              <div className="min-w-[240px] flex-1">
                 <label className="block text-xs font-bold text-slate-600">
                   New Password for {adminUser.email} (min 10 characters)
                 </label>

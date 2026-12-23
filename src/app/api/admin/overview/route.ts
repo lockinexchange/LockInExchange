@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { getServerAdminSession, requireAdminPermission } from '@/lib/auth/admin-session';
 import { hasPermission } from '@/lib/auth/rbac';
 import { store } from '@/lib/data/store';
 import { GLOBAL_COUNTRIES } from '@/lib/regions/config';
 import { BRAND } from '@/lib/brand/config';
 
 export async function GET() {
-  const session = await getServerAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('analytics:view');
+  if (auth.errorResponse) return auth.errorResponse;
 
   const startMs = Date.now();
   const activeListings = store.listings.filter((l) => l.status === 'active');

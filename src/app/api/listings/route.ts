@@ -8,7 +8,9 @@ import {
   guestListingSchema,
 } from '@/lib/validation/no-cash';
 import { checkRateLimit, verifyCaptchaToken } from '@/lib/security/rate-limit';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { requireAuthenticatedUser } from '@/lib/auth/user-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { generateGuestToken } from '@/lib/auth/guest-token';
 import { sbRest } from '@/lib/supabase/server-rest';
 import {
@@ -180,6 +182,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const auth = await requireAuthenticatedUser(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { user } = auth;
+
     const parsed = createListingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -189,8 +195,7 @@ export async function POST(req: NextRequest) {
     }
 
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const ownerUuid =
-      typeof body.ownerId === 'string' && uuidRe.test(body.ownerId) ? body.ownerId : null;
+    const ownerUuid = uuidRe.test(user.id) ? user.id : null;
     const catId = await resolveCategoryUuid(parsed.data.categorySlug);
 
     if (catId) {
@@ -231,11 +236,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const ownerId = typeof body.ownerId === 'string' && body.ownerId ? body.ownerId : 'usr-demo';
-    const ownerDisplayName =
-      typeof body.ownerDisplayName === 'string' && body.ownerDisplayName
-        ? body.ownerDisplayName
-        : 'Babbal Member';
+    const ownerId = user.id;
+    const ownerDisplayName = user.displayName;
     const cat = INITIAL_CATEGORIES.find((c) => c.slug === parsed.data.categorySlug);
     const newListing = {
       id: `lst-${Date.now()}`,
@@ -276,10 +278,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('listings:moderate');
+  if (auth.errorResponse) return auth.errorResponse;
+  const admin = auth.session;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
@@ -305,6 +306,15 @@ export async function PATCH(req: NextRequest) {
     if (dbRes && dbRes.ok) {
       const rows = (await dbRes.json()) as Array<Record<string, unknown>>;
       if (rows[0]) {
+        await recordSecurityAudit({
+          actorId: admin.userId,
+          actorEmail: admin.email,
+          actorRole: admin.roles[0],
+          action: 'listing.moderated',
+          targetType: 'listing',
+          targetId: listingId,
+          metadata: patchFields,
+        });
         revalidatePath('/');
         revalidatePath('/explore');
         revalidatePath(`/listings/${listingId}`);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import { exchangeMetaCodeForPages, META_OAUTH_SCOPES } from '@/lib/social/meta';
 import { upsertSocialConnection } from '@/lib/social/connections-store';
 import { BRAND } from '@/lib/brand/config';
@@ -28,6 +29,9 @@ export async function GET(req: NextRequest) {
   }
 
   const session = await getServerAdminSession();
+  if (!session || !hasPermission(session.roles, 'social:manage')) {
+    return NextResponse.json({ error: 'Unauthorized or missing social:manage permission.' }, { status: 401 });
+  }
 
   try {
     const { pages, expiresInSeconds } = await exchangeMetaCodeForPages(code);

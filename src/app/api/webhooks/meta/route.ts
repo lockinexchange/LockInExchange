@@ -39,6 +39,13 @@ export async function POST(req: NextRequest) {
   const sigHeader = req.headers.get('x-hub-signature-256');
   const cfg = getMetaConfig();
 
+  if (!cfg.appSecret && process.env.NODE_ENV === 'production' && process.env.VITEST !== 'true') {
+    return NextResponse.json(
+      { error: 'META_APP_SECRET is not configured on the server.' },
+      { status: 503 }
+    );
+  }
+
   const signatureVerified = cfg.appSecret
     ? verifyMetaWebhookSignature(rawBody, sigHeader, cfg.appSecret)
     : false;

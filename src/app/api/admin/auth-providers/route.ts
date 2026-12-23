@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
 import { BRAND } from '@/lib/brand/config';
 
 /**
@@ -7,10 +7,8 @@ import { BRAND } from '@/lib/brand/config';
  * NEVER returns secrets, client secrets, or raw tokens.
  */
 export async function GET() {
-  const session = await getServerAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('analytics:view');
+  if (auth.errorResponse) return auth.errorResponse;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const supabaseRef = supabaseUrl.replace(/^https?:\/\//, '').split('.')[0] || 'unknown';

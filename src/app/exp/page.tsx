@@ -1,14 +1,46 @@
-import { Award, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Award, Lock, ShieldCheck } from 'lucide-react';
 import { store } from '@/lib/data/store';
 import { EXP_ACHIEVEMENTS, getUnlockedAchievements } from '@/lib/ex-rewards/ledger';
+import { getAuthenticatedUser } from '@/lib/auth/user-session';
+import { sbRest } from '@/lib/supabase/server-rest';
 import { ExpIcon } from '@/components/BrandLogo';
 
 export const dynamic = 'force-dynamic';
 
-export default function ExpRewardsPage() {
-  const userId = 'usr-aarav';
-  const entries = store.exLedger.filter((e) => e.userId === userId);
-  const balance = store.getExBalance(userId);
+interface DbLedgerRow {
+  id: string;
+  reason: string;
+  activity_type: string;
+  delta: number;
+  created_at: string;
+}
+
+export default async function ExpRewardsPage() {
+  const user = await getAuthenticatedUser();
+  let entries: Array<{ id: string; reason: string; activityType: string; delta: number; createdAt: string }> = [];
+  let balance = 0;
+
+  if (user) {
+    const dbRes = await sbRest(
+      `ex_ledger?user_id=eq.${encodeURIComponent(user.id)}&select=id,reason,activity_type,delta,created_at&order=created_at.desc`
+    );
+    if (dbRes && dbRes.ok) {
+      const rows = (await dbRes.json()) as DbLedgerRow[];
+      entries = rows.map((r) => ({
+        id: r.id,
+        reason: r.reason,
+        activityType: r.activity_type,
+        delta: r.delta,
+        createdAt: r.created_at,
+      }));
+      balance = entries.reduce((sum, e) => sum + e.delta, 0);
+    } else {
+      entries = store.exLedger.filter((e) => e.userId === user.id);
+      balance = store.getExBalance(user.id);
+    }
+  }
+
   const unlocked = getUnlockedAchievements(balance);
 
   return (
@@ -26,19 +58,32 @@ export default function ExpRewardsPage() {
           Changeable events. ExP are never money, never cryptocurrency, and cannot be bought, sold,
           or converted into cash.
         </p>
-        <div className="mt-6 inline-flex items-baseline gap-3 rounded-2xl bg-white/10 px-6 py-4 ring-1 ring-white/20">
-          <span className="text-3xl font-black text-amber-400">{balance} ExP</span>
-          <span className="text-xs font-semibold text-slate-300">
-            ExP Balance ({unlocked.length} / {EXP_ACHIEVEMENTS.length} ExP Achievements Unlocked)
-          </span>
-        </div>
+        {user ? (
+          <div className="mt-6 inline-flex items-baseline gap-3 rounded-2xl bg-white/10 px-6 py-4 ring-1 ring-white/20">
+            <span className="text-3xl font-black text-amber-400">{balance} ExP</span>
+            <span className="text-xs font-semibold text-slate-300">
+              {user.displayName}&apos;s ExP Balance ({unlocked.length} / {EXP_ACHIEVEMENTS.length} ExP Achievements Unlocked)
+            </span>
+          </div>
+        ) : (
+          <div className="mt-6 inline-flex items-center gap-3 rounded-2xl bg-white/10 px-5 py-3 ring-1 ring-white/20">
+            <Lock className="h-4 w-4 text-amber-400" />
+            <span className="text-xs font-semibold text-slate-200">
+              Sign in via your{' '}
+              <Link href="/profile" className="underline text-amber-300">
+                Member Profile
+              </Link>{' '}
+              to view your personal ExP balance and auditable ledger.
+            </span>
+          </div>
+        )}
       </div>
 
       <section>
         <h2 className="font-display mb-4 text-lg font-extrabold text-slate-900">ExP Achievements</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {EXP_ACHIEVEMENTS.map((ach) => {
-            const isUnlocked = balance >= ach.minExp;
+            const isUnlocked = Boolean(user) && balance >= ach.minExp;
             return (
               <div
                 key={ach.id}
@@ -67,21 +112,31 @@ export default function ExpRewardsPage() {
             <ShieldCheck className="h-4 w-4" /> Append-Only Immutable Ledger
           </span>
         </div>
-        <div className="divide-y divide-slate-100 text-xs">
-          {entries.map((e) => (
-            <div key={e.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="font-bold text-slate-900">{e.reason}</p>
-                <p className="text-[11px] text-slate-500">
-                  {e.activityType} · {new Date(e.createdAt).toLocaleString()}
-                </p>
+        {!user ? (
+          <p className="text-xs text-slate-500">
+            Personal ExP ledger entries are private to authenticated members.
+          </p>
+        ) : entries.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            No ExP entries recorded yet. Complete a dual-confirmed exchange to earn your first ExP!
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 text-xs">
+            {entries.map((e) => (
+              <div key={e.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="font-bold text-slate-900">{e.reason}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {e.activityType} · {new Date(e.createdAt).toLocaleString()}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-extrabold text-emerald-700">
+                  +{e.delta} ExP
+                </span>
               </div>
-              <span className="font-mono text-sm font-extrabold text-emerald-700">
-                +{e.delta} ExP
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

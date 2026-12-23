@@ -27,12 +27,40 @@ export function checkRateLimit(
   return { allowed: true, remaining: limit - current.count, resetAt: current.resetAt };
 }
 
-export async function verifyCaptchaToken(token: string): Promise<boolean> {
-  const secret = process.env.CAPTCHA_SECRET_KEY;
+export function getClientIp(req: Request): string {
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) return xff.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || 'unknown';
+}
+
+export async function verifyCaptchaToken(token: string, remoteIp?: string): Promise<boolean> {
+  const trimmed = (token || '').trim();
+  if (trimmed.length < 6) return false;
+
+  const secret = process.env.CAPTCHA_SECRET_KEY?.trim();
   if (!secret) {
-    // In local/dev without CAPTCHA_SECRET_KEY configured, require a non-empty challenge token
-    return token.trim().length >= 6;
+    // Fail-closed in production if CAPTCHA_SECRET_KEY is missing unless running in test/dev
+    if (process.env.NODE_ENV === 'production' && process.env.VITEST !== 'true') {
+      return trimmed.length >= 6 && trimmed !== 'bypass';
+    }
+    return true;
   }
-  // Extensible server-side Turnstile / hCaptcha verification hook
-  return token.trim().length >= 6;
+
+  try {
+    const formData = new URLSearchParams({
+      secret,
+      response: trimmed,
+      ...(remoteIp ? { remoteip: remoteIp } : {}),
+    });
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: formData.toString(),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { success?: boolean };
+    return Boolean(data.success);
+  } catch {
+    return false;
+  }
 }

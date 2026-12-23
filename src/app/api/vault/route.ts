@@ -9,6 +9,8 @@ import {
 import { assertNoMonetaryFields } from '@/lib/validation/no-cash';
 import { hasPermission } from '@/lib/auth/rbac';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { requireAuthenticatedUser } from '@/lib/auth/user-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 import { sbRest } from '@/lib/supabase/server-rest';
 import { AdminRole } from '@/lib/types';
 
@@ -88,12 +90,18 @@ function mapVaultRow(r: DbVaultRow): VaultSubmission {
 
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get('scope') || 'public';
-  const ownerId = req.nextUrl.searchParams.get('ownerId');
 
   if (scope === 'admin') {
     const admin = await getServerAdminSession();
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const canViewVault =
+      hasPermission(admin.roles, 'vault:review') ||
+      hasPermission(admin.roles, 'vault:intake') ||
+      hasPermission(admin.roles, 'vault:allocate');
+    if (!canViewVault) {
+      return NextResponse.json({ error: 'Forbidden: missing Vault permission.' }, { status: 403 });
     }
     const dbRes = await sbRest('vault_submissions?select=*&order=created_at.desc');
     if (dbRes && dbRes.ok) {
@@ -103,9 +111,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items: vaultStore });
   }
 
-  if (scope === 'mine' && ownerId) {
+  if (scope === 'mine') {
+    const auth = await requireAuthenticatedUser(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const verifiedOwnerId = auth.user.id;
     const dbRes = await sbRest(
-      `vault_submissions?select=*&owner_id=eq.${encodeURIComponent(ownerId)}&order=created_at.desc`
+      `vault_submissions?select=*&owner_id=eq.${encodeURIComponent(verifiedOwnerId)}&order=created_at.desc`
     );
     if (dbRes && dbRes.ok) {
       const rows = (await dbRes.json()) as DbVaultRow[];
@@ -113,7 +124,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ items: mine });
     }
     const mine = vaultStore
-      .filter((v) => v.ownerId === ownerId)
+      .filter((v) => v.ownerId === verifiedOwnerId)
       .map(({ storageLocationPrivate: _hidden, ...safe }) => safe);
     return NextResponse.json({ items: mine });
   }
@@ -136,6 +147,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user } = auth;
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     assertNoMonetaryFields(body);
@@ -162,8 +177,7 @@ export async function POST(req: NextRequest) {
 
     const submissionRef = generateVaultSubmissionRef();
     const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const ownerUuid =
-      typeof body.ownerId === 'string' && uuidRe.test(body.ownerId) ? body.ownerId : null;
+    const ownerUuid = uuidRe.test(user.id) ? user.id : null;
 
     const dbRes = await sbRest('vault_submissions', {
       method: 'POST',
@@ -219,8 +233,8 @@ export async function POST(req: NextRequest) {
       submissionRef,
       inventoryStream:
         body.inventoryStream === 'giving_inventory' ? 'giving_inventory' : 'exchange_inventory',
-      ownerId: String(body.ownerId || 'community-member'),
-      ownerName: String(body.ownerName || 'Babbal Member'),
+      ownerId: user.id,
+      ownerName: user.displayName,
       title,
       description,
       categorySlug: String(body.categorySlug || 'miscellaneous'),
@@ -251,11 +265,6 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
   const body = (await req.json()) as {
     id: string;
     nextStatus: VaultStatus;
@@ -264,20 +273,37 @@ export async function PATCH(req: NextRequest) {
     storageLocationPrivate?: string;
   };
 
-  const effectiveRoles: AdminRole[] = admin.roles?.length ? admin.roles : ['super_admin'];
-  const needsIntake = [
-    'physically_received',
-    'inspected',
-    'stored',
-    'exchanged',
-    'returned_to_owner',
-  ].includes(body.nextStatus);
-  const allowed = needsIntake
-    ? hasPermission(effectiveRoles, 'vault:intake')
-    : hasPermission(effectiveRoles, 'vault:review') || hasPermission(effectiveRoles, 'vault:allocate');
-  if (!allowed) {
+  const admin = await getServerAdminSession();
+  const memberAuth = admin ? null : await requireAuthenticatedUser(req);
+
+  if (!admin && memberAuth?.errorResponse) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (admin) {
+    if (!admin.roles?.length) {
+      return NextResponse.json({ error: 'Forbidden: no admin roles assigned.' }, { status: 403 });
+    }
+    const effectiveRoles: AdminRole[] = admin.roles;
+    const needsIntake = [
+      'physically_received',
+      'inspected',
+      'stored',
+      'exchanged',
+      'returned_to_owner',
+    ].includes(body.nextStatus);
+    const allowed = needsIntake
+      ? hasPermission(effectiveRoles, 'vault:intake')
+      : hasPermission(effectiveRoles, 'vault:review') || hasPermission(effectiveRoles, 'vault:allocate');
+    if (!allowed) {
+      return NextResponse.json(
+        { error: `Not authorized for Vault transition to "${body.nextStatus}".` },
+        { status: 403 }
+      );
+    }
+  } else if (body.nextStatus !== 'withdrawn') {
     return NextResponse.json(
-      { error: `Not authorized for Vault transition to "${body.nextStatus}".` },
+      { error: 'Forbidden: only Vault staff can perform custody transitions.' },
       { status: 403 }
     );
   }
@@ -288,6 +314,9 @@ export async function PATCH(req: NextRequest) {
     const existing = existingRows[0];
     if (!existing) {
       return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
+    }
+    if (!admin && memberAuth?.user && existing.owner_id !== memberAuth.user.id) {
+      return NextResponse.json({ error: 'Forbidden: you can only withdraw your own Vault submission.' }, { status: 403 });
     }
     if (!canTransitionVaultStatus(existing.status, body.nextStatus)) {
       return NextResponse.json(
@@ -319,9 +348,20 @@ export async function PATCH(req: NextRequest) {
         vault_submission_id: existing.id,
         from_status: existing.status,
         to_status: body.nextStatus,
-        actor_role: effectiveRoles[0] || 'super_admin',
-        note: body.note || `Transitioned to ${body.nextStatus} by ${admin.email}`,
+        actor_role: admin ? admin.roles[0] : 'owner',
+        note:
+          body.note ||
+          `Transitioned to ${body.nextStatus} by ${admin ? admin.email : memberAuth?.user?.email || 'owner'}`,
       }),
+    });
+    await recordSecurityAudit({
+      actorId: admin?.userId || memberAuth?.user?.id,
+      actorEmail: admin?.email || memberAuth?.user?.email,
+      actorRole: admin ? admin.roles[0] : 'owner',
+      action: 'vault.status_changed',
+      targetType: 'vault_submission',
+      targetId: existing.id,
+      metadata: { from: existing.status, to: body.nextStatus },
     });
     return NextResponse.json({ item: mapVaultRow(updatedRows[0] || existing) });
   }
@@ -329,6 +369,9 @@ export async function PATCH(req: NextRequest) {
   const item = vaultStore.find((v) => v.id === body.id);
   if (!item) {
     return NextResponse.json({ error: 'Vault submission not found' }, { status: 404 });
+  }
+  if (!admin && memberAuth?.user && item.ownerId !== memberAuth.user.id) {
+    return NextResponse.json({ error: 'Forbidden: you can only withdraw your own Vault submission.' }, { status: 403 });
   }
   if (!canTransitionVaultStatus(item.status, body.nextStatus)) {
     return NextResponse.json(

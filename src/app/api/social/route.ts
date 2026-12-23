@@ -17,15 +17,13 @@ import {
   updateSocialPostStatusAsync,
 } from '@/lib/social/posts-store';
 import { getMetaConfig } from '@/lib/social/meta';
-import { hasPermission } from '@/lib/auth/rbac';
-import { getServerAdminSession } from '@/lib/auth/admin-session';
-import { AdminRole } from '@/lib/types';
+import { requireAdminPermission } from '@/lib/auth/admin-session';
+import { recordSecurityAudit } from '@/lib/auth/audit';
 
 export async function GET() {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('social:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+
   const [baseAccounts, storedConnections, webhookEvents, posts] = await Promise.all([
     Promise.resolve(getSocialAccountStatuses()),
     listStoredSocialConnections(),
@@ -66,12 +64,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('social:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const { session } = auth;
+
   const body = (await req.json()) as {
-    role?: AdminRole;
     platforms?: SocialPlatform[];
     contentType?: SocialPostItem['contentType'];
     caption?: string;
@@ -81,14 +78,6 @@ export async function POST(req: NextRequest) {
     hasMedia?: boolean;
     ugcConsentVerified?: boolean;
   };
-
-  const role: AdminRole = body.role || 'social_media_manager';
-  if (!hasPermission([role], 'social:manage')) {
-    return NextResponse.json(
-      { error: `Role "${role}" is not authorized to manage social content.` },
-      { status: 403 }
-    );
-  }
 
   if (!body.caption || !body.platforms?.length) {
     return NextResponse.json(
@@ -105,28 +94,32 @@ export async function POST(req: NextRequest) {
     mediaUrl: body.mediaUrl?.trim() || undefined,
     scheduledFor: body.scheduledFor,
     ugcConsentVerified: Boolean(body.ugcConsentVerified),
-    createdBy: role,
+    createdBy: session.roles[0] || session.email,
+  });
+
+  await recordSecurityAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.roles[0],
+    action: 'social.post.created',
+    targetType: 'social_post',
+    targetId: post.id,
+    metadata: { platforms: post.platforms },
   });
 
   return NextResponse.json({ post }, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('social:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const { session } = auth;
+
   const body = (await req.json()) as {
-    role?: AdminRole;
     postId: string;
     nextStatus: SocialPostStatus;
     scheduledFor?: string;
   };
-
-  const role: AdminRole = body.role || 'social_media_manager';
-  if (!hasPermission([role], 'social:manage')) {
-    return NextResponse.json({ error: `Role "${role}" is not authorized.` }, { status: 403 });
-  }
 
   const allPosts = await listSocialPostsAsync();
   const post = allPosts.find((p) => p.id === body.postId);
@@ -136,6 +129,15 @@ export async function PATCH(req: NextRequest) {
 
   if (body.nextStatus === 'published') {
     const result = await publishSocialPostLive(post);
+    await recordSecurityAudit({
+      actorId: session.userId,
+      actorEmail: session.email,
+      actorRole: session.roles[0],
+      action: 'social.post.published',
+      targetType: 'social_post',
+      targetId: post.id,
+      status: result.ok ? 'success' : 'error',
+    });
     if (!result.ok) {
       return NextResponse.json(
         {
@@ -149,14 +151,23 @@ export async function PATCH(req: NextRequest) {
   }
 
   const updated = await updateSocialPostStatusAsync(body.postId, body.nextStatus, body.scheduledFor);
+  await recordSecurityAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.roles[0],
+    action: 'social.post.updated',
+    targetType: 'social_post',
+    targetId: body.postId,
+    metadata: { nextStatus: body.nextStatus },
+  });
   return NextResponse.json({ post: updated || post });
 }
 
 export async function DELETE(req: NextRequest) {
-  const admin = await getServerAdminSession();
-  if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdminPermission('social:manage');
+  if (auth.errorResponse) return auth.errorResponse;
+  const { session } = auth;
+
   const id = req.nextUrl.searchParams.get('id');
   if (!id) {
     return NextResponse.json({ error: 'Post id is required.' }, { status: 400 });
@@ -165,5 +176,13 @@ export async function DELETE(req: NextRequest) {
   if (!ok) {
     return NextResponse.json({ error: 'Post not found.' }, { status: 404 });
   }
+  await recordSecurityAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.roles[0],
+    action: 'social.post.deleted',
+    targetType: 'social_post',
+    targetId: id,
+  });
   return NextResponse.json({ ok: true });
 }

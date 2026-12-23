@@ -10,7 +10,14 @@ import { analyzeSchoolThread } from '@/lib/schools/thread-analyzer';
  */
 export async function POST(req: NextRequest) {
   const secret = process.env.INBOUND_WEBHOOK_SECRET?.trim();
-  if (secret) {
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production' && process.env.VITEST !== 'true') {
+      return NextResponse.json(
+        { error: 'INBOUND_WEBHOOK_SECRET is not configured.' },
+        { status: 503 }
+      );
+    }
+  } else {
     const provided =
       req.headers.get('x-inbound-secret') || req.nextUrl.searchParams.get('secret') || '';
     if (provided !== secret) {

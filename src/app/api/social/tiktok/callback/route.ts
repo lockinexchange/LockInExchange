@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import { upsertSocialConnection } from '@/lib/social/connections-store';
 import { BRAND } from '@/lib/brand/config';
 
@@ -30,6 +31,9 @@ export async function GET(req: NextRequest) {
   const clientSecret = process.env.TIKTOK_CLIENT_SECRET?.trim() || '';
   const redirectUri = `${BRAND.url}/api/social/tiktok/callback`;
   const session = await getServerAdminSession();
+  if (!session || !hasPermission(session.roles, 'social:manage')) {
+    return NextResponse.json({ error: 'Unauthorized or missing social:manage permission.' }, { status: 401 });
+  }
 
   try {
     const tokenRes = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {

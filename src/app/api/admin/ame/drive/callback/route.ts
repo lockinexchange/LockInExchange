@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getServerAdminSession } from '@/lib/auth/admin-session';
+import { hasPermission } from '@/lib/auth/rbac';
 import { getGoogleDriveOAuthConfig } from '@/lib/ame/google-drive';
 import { upsertSocialConnection } from '@/lib/social/connections-store';
 import { logAmeAgent } from '@/lib/ame/store';
@@ -30,6 +31,9 @@ export async function GET(req: NextRequest) {
 
   const cfg = getGoogleDriveOAuthConfig();
   const session = await getServerAdminSession();
+  if (!session || !hasPermission(session.roles, 'social:manage')) {
+    return NextResponse.json({ error: 'Unauthorized or missing social:manage permission.' }, { status: 401 });
+  }
 
   try {
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
