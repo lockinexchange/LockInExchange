@@ -1,0 +1,64 @@
+{
+  "name": "Babbal Exchange — Portable Video Studio Producer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "babbal-video-render",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook: Render Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nif (!body.script && !body.caption && !body.title) {\n  throw new Error('Provide either a video-studio brief (script) or an AME calendar item (title/caption).');\n}\nconst aspects = Array.isArray(body.aspects) ? body.aspects.join(',') : (body.aspectRatio || '9:16');\nconst briefJson = JSON.stringify(body);\nconst b64 = Buffer.from(briefJson, 'utf8').toString('base64');\nreturn [{ json: { aspects, briefBase64: b64, slug: body.slug || body.id || 'n8n-reel' } }];"
+      },
+      "id": "prepare-payload",
+      "name": "Prepare Brief Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "command": "STUDIO=\"/Volumes/Work Files/Work Folder/Websites/LockInExchange/video-studio\"\nTMP_BRIEF=\"$STUDIO/tmp/n8n-{{ $json.slug }}.json\"\nmkdir -p \"$STUDIO/tmp\"\nnode -e \"require('fs').writeFileSync(process.argv[1], Buffer.from(process.argv[2], 'base64'))\" \"$TMP_BRIEF\" \"{{ $json.briefBase64 }}\"\ncd \"$STUDIO\" && node scripts/batch-produce.mjs --brief \"$TMP_BRIEF\" --aspects \"{{ $json.aspects }}\" --json"
+      },
+      "id": "execute-render",
+      "name": "Render Multi-Aspect Videos",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = ($json.stdout || '').trim();\nconst lines = stdout.split('\\n').filter(Boolean);\nconst lastJson = lines[lines.length - 1] || '{}';\nlet manifest;\ntry {\n  manifest = JSON.parse(lastJson);\n} catch {\n  manifest = { raw: stdout, stderr: $json.stderr || '' };\n}\nreturn [{ json: { ok: true, manifest } }];"
+      },
+      "id": "parse-manifest",
+      "name": "Parse Batch Manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "Webhook: Render Request": {
+      "main": [[{ "node": "Prepare Brief Payload", "type": "main", "index": 0 }]]
+    },
+    "Prepare Brief Payload": {
+      "main": [[{ "node": "Render Multi-Aspect Videos", "type": "main", "index": 0 }]]
+    },
+    "Render Multi-Aspect Videos": {
+      "main": [[{ "node": "Parse Batch Manifest", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["babbal-exchange", "video-studio", "ame"]
+}

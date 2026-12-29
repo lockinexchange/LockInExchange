@@ -1,0 +1,25 @@
+{
+  "name": "babbal-video-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Portable AI Video Production Studio for Babbal Exchange (HyperFrames + Three.js + FFmpeg)",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "probe": "node scripts/probe-env.mjs",
+    "test:media": "node --test services/media-service.test.mjs",
+    "test:phase2": "node --test services/phase2-services.test.mjs",
+    "test": "node --test services/*.test.mjs",
+    "render:acceptance": "node scripts/render-acceptance.mjs",
+    "produce:reel": "node scripts/produce-reel.mjs",
+    "produce:batch": "node scripts/batch-produce.mjs",
+    "upload:drive": "node scripts/upload-to-ame.mjs",
+    "hyperframes": "hyperframes"
+  },
+  "dependencies": {
+    "hyperframes": "^0.10.81",
+    "three": "^0.188.0"
+  }
+}

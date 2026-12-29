@@ -1,0 +1,57 @@
+{
+  "chromeExecutablePath": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "ffmpegFallback": "../node_modules/ffmpeg-static/ffmpeg",
+  "cacheDir": "~/.cache/babbal-video-studio",
+  "hfCacheDir": "~/.cache/babbal-video-studio/huggingface",
+  "pythonVenv": "~/.venvs/babbal-video-studio/bin/python",
+  "tts": {
+    "provider": "edge-tts",
+    "defaultVoice": "en-US-AndrewMultilingualNeural",
+    "rate": "+4%",
+    "pitch": "+0Hz"
+  },
+  "whisper": {
+    "model": "base.en",
+    "device": "cpu",
+    "computeType": "int8"
+  },
+  "defaultProfile": "vertical_9_16",
+  "profiles": {
+    "vertical_9_16": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "videoCodec": "libx264",
+      "pixFmt": "yuv420p",
+      "crf": 20,
+      "audioCodec": "aac",
+      "audioBitrate": "192k",
+      "sampleRate": 48000,
+      "channels": 2
+    },
+    "landscape_16_9": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "videoCodec": "libx264",
+      "pixFmt": "yuv420p",
+      "crf": 20,
+      "audioCodec": "aac",
+      "audioBitrate": "192k",
+      "sampleRate": 48000,
+      "channels": 2
+    },
+    "square_1_1": {
+      "width": 1080,
+      "height": 1080,
+      "fps": 30,
+      "videoCodec": "libx264",
+      "pixFmt": "yuv420p",
+      "crf": 20,
+      "audioCodec": "aac",
+      "audioBitrate": "192k",
+      "sampleRate": 48000,
+      "channels": 2
+    }
+  }
+}

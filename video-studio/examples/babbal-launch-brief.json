@@ -1,0 +1,30 @@
+{
+  "slug": "babbal-launch-reel",
+  "tag": "Cashless Exchange",
+  "domain": "www.babbalexchange.com",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "rate": "+5%",
+  "script": "Have something you don't use? Need something new? Skip the hassle and exchange it directly with your neighbors on Babbal Exchange. Zero asking prices, zero listing fees, and dual confirmation before non-monetary ExP are recorded. Visit babbalexchange.com to start exchanging today.",
+  "beats": [
+    {
+      "eyebrow": "Community Exchange",
+      "headlineHtml": "Have This.<br />Need That."
+    },
+    {
+      "badge": "100% Cashless",
+      "headlineHtml": "<span class=\"accent\">EXCHANGE</span> it.",
+      "subcopy": "Trade directly with neighbors. Zero asking prices or listing fees."
+    },
+    {
+      "eyebrow": "Verified Recognition",
+      "headlineHtml": "Earn <span class=\"accent\">ExP</span>.",
+      "subcopy": "Non-monetary Exchange Points recorded after dual completion."
+    },
+    {
+      "eyebrow": "Start Today",
+      "headlineHtml": "Babbal<br /><span class=\"accent\">Exchange</span>",
+      "ctaDomain": "www.babbalexchange.com",
+      "holdEnd": true
+    }
+  ]
+}

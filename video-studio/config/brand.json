@@ -1,0 +1,32 @@
+{
+  "brandName": "Babbal Exchange",
+  "officialDomain": "www.babbalexchange.com",
+  "tagline": "Have This. Need That. EXCHANGE it.",
+  "pointsSystem": {
+    "shortName": "ExP",
+    "fullName": "Exchange Points",
+    "rule": "Non-monetary community recognition points. Never purchaseable or redeemable for cash."
+  },
+  "colors": {
+    "deepNavy": "#0B1120",
+    "charcoal": "#131C2E",
+    "electricCoral": "#FF5733",
+    "electricCoralHover": "#E64622",
+    "vibrantTeal": "#14B8A6",
+    "deepTeal": "#0D9488",
+    "warmOffWhite": "#F8F7F4",
+    "pureWhite": "#FFFFFF"
+  },
+  "typography": {
+    "display": "Plus Jakarta Sans",
+    "body": "Inter"
+  },
+  "restrictedTerms": [
+    "Lock In Exchange",
+    "EXs",
+    "buy",
+    "sell",
+    "asking price",
+    "cash top-up"
+  ]
+}

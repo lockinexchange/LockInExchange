@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "historyId": "67a8948a-b0a1-40ae-9a95-a2f5c745f756",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "index.html": {
+      "hash": "c2d63d2719895ca091287096280043f15ec6f2cb1012fd61e15d00c51b94092e",
+      "content": "/Users/agastidiwas/.cache/hyperframes/history/67a8948a-b0a1-40ae-9a95-a2f5c745f756/blobs/c2/c2d63d2719895ca091287096280043f15ec6f2cb1012fd61e15d00c51b94092e"
+    },
+    "vendor/fonts/inter-latin-wght-normal.woff2": {
+      "hash": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+      "content": "/Users/agastidiwas/.cache/hyperframes/history/67a8948a-b0a1-40ae-9a95-a2f5c745f756/blobs/76/7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90"
+    },
+    "vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2": {
+      "hash": "153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79",
+      "content": "/Users/agastidiwas/.cache/hyperframes/history/67a8948a-b0a1-40ae-9a95-a2f5c745f756/blobs/15/153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79"
+    },
+    "vendor/three.module.js": {
+      "hash": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
+      "content": "/Users/agastidiwas/.cache/hyperframes/history/67a8948a-b0a1-40ae-9a95-a2f5c745f756/blobs/39/39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+    },
+    "vendor/three.core.js": {
+      "hash": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
+      "content": "/Users/agastidiwas/.cache/hyperframes/history/67a8948a-b0a1-40ae-9a95-a2f5c745f756/blobs/d1/d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "a3e0a891-1ecf-49d6-9146-2b6809d1fdff",
+      "completedAt": 1798543899697,
+      "output": "/Volumes/Work Files/Work Folder/Websites/LockInExchange/video-studio/tmp/phase1-acceptance-video.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  }
+}
