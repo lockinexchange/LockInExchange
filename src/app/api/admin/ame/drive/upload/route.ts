@@ -58,15 +58,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const form = await req.formData();
-    const file = form.get('file');
-    if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ error: 'Missing non-empty "file" field.' }, { status: 400 });
-    }
-    if (file.size > 45 * 1024 * 1024) {
-      return NextResponse.json({ error: 'File exceeds 45 MB upload limit.' }, { status: 413 });
-    }
-
+    const contentType = req.headers.get('content-type') || '';
     const token = await getActiveGoogleDriveToken();
     if (!token) {
       return NextResponse.json(
@@ -75,16 +67,80 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const mimeType = file.type || 'application/octet-stream';
-    const platform = String(form.get('platform') || 'multi').toLowerCase();
-    const campaign = String(form.get('campaign') || 'VIDEO_STUDIO');
-    const format = String(form.get('format') || inferAssetType(mimeType));
-    const aspectRatio = form.get('aspectRatio') ? String(form.get('aspectRatio')) : undefined;
-    const mirrorStorage = String(form.get('mirrorStorage') || 'false') === 'true';
-    const folderName = inferFolder(mimeType, form.get('folder') ? String(form.get('folder')) : undefined);
-    const extFromName = file.name.includes('.') ? file.name.split('.').pop() || 'bin' : 'bin';
-    const customFilename = form.get('filename') ? String(form.get('filename')).trim() : '';
+    let buffer: Buffer;
+    let mimeType = 'application/octet-stream';
+    let originalName = 'asset.bin';
+    let platform = 'multi';
+    let campaign = 'VIDEO_STUDIO';
+    let format = '';
+    let aspectRatio: string | undefined;
+    let mirrorStorage = false;
+    let requestedFolder: string | undefined;
+    let customFilename = '';
+    let existingStorageUrl: string | null = null;
+
+    if (contentType.includes('application/json')) {
+      const body = (await req.json()) as {
+        sourceUrl?: string;
+        filename?: string;
+        mimeType?: string;
+        platform?: string;
+        campaign?: string;
+        format?: string;
+        aspectRatio?: string;
+        folder?: string;
+        mirrorStorage?: boolean;
+      };
+      if (!body.sourceUrl || !/^https:\/\//i.test(body.sourceUrl)) {
+        return NextResponse.json({ error: 'Valid HTTPS "sourceUrl" is required.' }, { status: 400 });
+      }
+      const srcRes = await fetch(body.sourceUrl, { cache: 'no-store' });
+      if (!srcRes.ok) {
+        return NextResponse.json(
+          { error: `Failed to fetch sourceUrl (${srcRes.status}).` },
+          { status: 400 }
+        );
+      }
+      buffer = Buffer.from(await srcRes.arrayBuffer());
+      if (buffer.length === 0) {
+        return NextResponse.json({ error: 'Fetched source file is empty.' }, { status: 400 });
+      }
+      if (buffer.length > 45 * 1024 * 1024) {
+        return NextResponse.json({ error: 'File exceeds 45 MB upload limit.' }, { status: 413 });
+      }
+      mimeType = body.mimeType || srcRes.headers.get('content-type') || 'application/octet-stream';
+      originalName = body.filename || body.sourceUrl.split('/').pop()?.split('?')[0] || 'asset.bin';
+      platform = String(body.platform || 'multi').toLowerCase();
+      campaign = String(body.campaign || 'VIDEO_STUDIO');
+      format = String(body.format || inferAssetType(mimeType));
+      aspectRatio = body.aspectRatio || undefined;
+      requestedFolder = body.folder || undefined;
+      customFilename = body.filename ? String(body.filename).trim() : '';
+      mirrorStorage = Boolean(body.mirrorStorage);
+      existingStorageUrl = body.sourceUrl;
+    } else {
+      const form = await req.formData();
+      const file = form.get('file');
+      if (!(file instanceof File) || file.size === 0) {
+        return NextResponse.json({ error: 'Missing non-empty "file" field.' }, { status: 400 });
+      }
+      if (file.size > 45 * 1024 * 1024) {
+        return NextResponse.json({ error: 'File exceeds 45 MB upload limit.' }, { status: 413 });
+      }
+      buffer = Buffer.from(await file.arrayBuffer());
+      mimeType = file.type || 'application/octet-stream';
+      originalName = file.name;
+      platform = String(form.get('platform') || 'multi').toLowerCase();
+      campaign = String(form.get('campaign') || 'VIDEO_STUDIO');
+      format = String(form.get('format') || inferAssetType(mimeType));
+      aspectRatio = form.get('aspectRatio') ? String(form.get('aspectRatio')) : undefined;
+      mirrorStorage = String(form.get('mirrorStorage') || 'false') === 'true';
+      requestedFolder = form.get('folder') ? String(form.get('folder')) : undefined;
+      customFilename = form.get('filename') ? String(form.get('filename')).trim() : '';
+    }
+
+    const folderName = inferFolder(mimeType, requestedFolder);
+    const extFromName = originalName.includes('.') ? originalName.split('.').pop() || 'bin' : 'bin';
 
     const filename =
       customFilename ||
@@ -127,8 +183,8 @@ export async function POST(req: NextRequest) {
       createdBy: adminSession?.email || 'video_studio_automation',
     });
 
-    let publicStorageUrl: string | null = null;
-    if (mirrorStorage && (mimeType.startsWith('video/') || mimeType.startsWith('image/'))) {
+    let publicStorageUrl: string | null = existingStorageUrl;
+    if (!publicStorageUrl && mirrorStorage && (mimeType.startsWith('video/') || mimeType.startsWith('image/'))) {
       publicStorageUrl = await uploadCreativePngToStorage(filename, buffer, mimeType);
     }
 
