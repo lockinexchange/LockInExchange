@@ -1,7 +1,14 @@
 import { BRAND } from '@/lib/brand/config';
 import { generateCampaignImageWithGemini, getGeminiApiKey } from '@/lib/ame/gemini';
+import {
+  buildAssetFilename,
+  ensureDriveFolder,
+  getActiveGoogleDriveToken,
+  getGoogleDriveOAuthConfig,
+  uploadAssetToDrive,
+} from '@/lib/ame/google-drive';
 import { generateReelMp4FromImageUrl } from '@/lib/ame/video-generator';
-import { logAmeAgent, updateAmeCalendarItem } from '@/lib/ame/store';
+import { logAmeAgent, recordDriveAsset, updateAmeCalendarItem } from '@/lib/ame/store';
 import { sbRest } from '@/lib/supabase/server-rest';
 
 const AME_CREATIVE_BUCKET = 'ame-creatives';
@@ -125,6 +132,71 @@ export async function uploadCreativePngToStorage(
   return `${supabaseUrl}/storage/v1/object/public/${AME_CREATIVE_BUCKET}/${safeName}`;
 }
 
+async function tryArchiveAssetToDrive(params: {
+  item: CalendarCreativeCandidate;
+  buffer: Buffer;
+  mimeType: string;
+  ext: string;
+  folderName: '03_IMAGE_LIBRARY' | '04_VIDEO_LIBRARY';
+  assetType: 'static_image' | 'video';
+  provider: string;
+  model: string;
+}): Promise<void> {
+  try {
+    const token = await getActiveGoogleDriveToken();
+    if (!token) return;
+
+    const folder = await ensureDriveFolder(
+      token,
+      getGoogleDriveOAuthConfig().rootFolderId,
+      params.folderName
+    );
+    const filename = buildAssetFilename({
+      campaign: params.item.pillar || 'AME',
+      platform: params.item.platform,
+      format: params.item.format || params.assetType,
+      version: 1,
+      status: 'READY',
+      ext: params.ext,
+    });
+    const uploaded = await uploadAssetToDrive({
+      accessToken: token,
+      folderId: folder.id,
+      filename,
+      mimeType: params.mimeType,
+      content: params.buffer,
+    });
+    await recordDriveAsset({
+      driveFileId: uploaded.driveFileId,
+      driveFolderId: uploaded.driveFolderId,
+      webViewLink: uploaded.webViewLink,
+      filename: uploaded.filename,
+      mimeType: params.mimeType,
+      fileSizeBytes: uploaded.fileSizeBytes,
+      aspectRatio: params.item.aspect_ratio || undefined,
+      assetType: params.assetType,
+      platform: params.item.platform,
+      provider: params.provider,
+      model: params.model,
+      checksumSha256: uploaded.checksumSha256,
+      estimatedCostUsd: 0,
+      createdBy: 'ame_autonomous',
+    });
+    await logAmeAgent('CreativeStudioAgent', 'auto_archive_to_drive', 'ok', {
+      itemId: params.item.id,
+      folder: params.folderName,
+      driveFileId: uploaded.driveFileId,
+      filename: uploaded.filename,
+    });
+  } catch (err) {
+    await logAmeAgent('CreativeStudioAgent', 'auto_archive_to_drive_failed', 'warning', {
+      itemId: params.item.id,
+      folder: params.folderName,
+      reason: err instanceof Error ? err.message : 'Google Drive archive failed',
+    });
+  }
+}
+
 /**
  * Guarantees every scheduled AME post gets its own unique, designed creative asset
  * (Tier 2 Gemini Image -> Supabase Storage when configured, Tier 1 per-post PNG renderer,
@@ -182,6 +254,16 @@ export async function ensureUniqueCreativeMediaForItem(
         );
         imageSource = 'gemini_storage';
         imageModel = generated.model;
+        await tryArchiveAssetToDrive({
+          item,
+          buffer: generated.buffer,
+          mimeType: generated.mimeType,
+          ext,
+          folderName: '03_IMAGE_LIBRARY',
+          assetType: 'static_image',
+          provider: 'gemini_imagen',
+          model: generated.model,
+        });
         await logAmeAgent('CreativeStudioAgent', 'auto_generate_gemini_creative', 'ok', {
           itemId: item.id,
           platform: item.platform,
@@ -219,6 +301,16 @@ export async function ensureUniqueCreativeMediaForItem(
         mp4Buffer,
         'video/mp4'
       );
+      await tryArchiveAssetToDrive({
+        item,
+        buffer: mp4Buffer,
+        mimeType: 'video/mp4',
+        ext: 'mp4',
+        folderName: '04_VIDEO_LIBRARY',
+        assetType: 'video',
+        provider: 'ame_ffmpeg_reel',
+        model: 'h264-9x16-v1',
+      });
       await updateAmeCalendarItem(item.id, { media_url: mp4Url }).catch(() => {});
       await logAmeAgent('CreativeStudioAgent', 'auto_encode_reel_mp4', 'ok', {
         itemId: item.id,
