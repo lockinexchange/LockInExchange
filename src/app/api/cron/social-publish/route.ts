@@ -53,8 +53,11 @@ export async function GET(req: NextRequest) {
     };
     const dueAme = (ameState.calendar || [])
       .filter(
-        (c: { status: string; scheduled_for?: string }) =>
-          c.status === 'SCHEDULED' && c.scheduled_for && new Date(c.scheduled_for).getTime() <= now
+        (c: { status: string; scheduled_for?: string; provider_used?: string }) =>
+          c.status === 'SCHEDULED' &&
+          !String(c.provider_used || '').endsWith('_ui') &&
+          c.scheduled_for &&
+          new Date(c.scheduled_for).getTime() <= now
       )
       .sort(
         (a: { platform: string }, b: { platform: string }) =>
