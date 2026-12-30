@@ -101,6 +101,7 @@ export async function recordDriveAsset(asset: {
   checksumSha256?: string;
   estimatedCostUsd?: number;
   createdBy?: string;
+  calendarItemId?: string | null;
 }) {
   const res = await sbFetch('ame_drive_assets?on_conflict=drive_file_id', {
     method: 'POST',
@@ -124,6 +125,7 @@ export async function recordDriveAsset(asset: {
       checksum_sha256: asset.checksumSha256 ?? null,
       estimated_cost_usd: asset.estimatedCostUsd ?? 0,
       created_by: asset.createdBy ?? 'super_admin',
+      calendar_item_id: asset.calendarItemId ?? null,
     }),
   });
   if (!res?.ok) throw new Error('Failed to record Drive asset metadata in Supabase.');

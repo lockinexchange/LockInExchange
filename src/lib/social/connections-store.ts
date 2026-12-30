@@ -43,10 +43,14 @@ export async function listStoredSocialConnections(): Promise<StoredSocialConnect
       },
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.error(`[social_connections] fetch failed with status ${res.status}`);
+      return [];
+    }
     const rows = await res.json();
     return Array.isArray(rows) ? rows : [];
-  } catch {
+  } catch (err) {
+    console.error('[social_connections] fetch error:', err instanceof Error ? err.message : err);
     return [];
   }
 }
@@ -71,7 +75,11 @@ export async function getDecryptedSocialToken(platform: ConnectionPlatform): Pro
       handle: row.account_handle,
       scopes: Array.isArray(row.scopes) ? row.scopes : [],
     };
-  } catch {
+  } catch (err) {
+    console.error(
+      `[social_connections] decrypt failed for ${platform}:`,
+      err instanceof Error ? err.message : err
+    );
     return null;
   }
 }

@@ -2,7 +2,9 @@ import { BRAND } from '@/lib/brand/config';
 import { generateCampaignImageWithGemini, getGeminiApiKey } from '@/lib/ame/gemini';
 import {
   buildAssetFilename,
+  downloadFileFromDrive,
   ensureDriveFolder,
+  extractGoogleDriveFileId,
   getActiveGoogleDriveToken,
   getGoogleDriveOAuthConfig,
   uploadAssetToDrive,
@@ -181,6 +183,7 @@ async function tryArchiveAssetToDrive(params: {
       checksumSha256: uploaded.checksumSha256,
       estimatedCostUsd: 0,
       createdBy: 'ame_autonomous',
+      calendarItemId: params.item.id,
     });
     await logAmeAgent('CreativeStudioAgent', 'auto_archive_to_drive', 'ok', {
       itemId: params.item.id,
@@ -198,9 +201,83 @@ async function tryArchiveAssetToDrive(params: {
 }
 
 /**
+ * Pulls a linked asset from the connected Google Drive (via `media_url` Drive link
+ * or `ame_drive_assets.calendar_item_id`) and mirrors it to public Supabase Storage
+ * so Meta, TikTok, and YouTube can publish it autonomously.
+ */
+async function resolveMediaFromDriveAsset(
+  item: CalendarCreativeCandidate
+): Promise<{ mediaUrl: string; isVideo: boolean } | null> {
+  try {
+    let driveFileId = extractGoogleDriveFileId(item.media_url);
+    let filename: string | null = null;
+    let mimeType: string | null = null;
+
+    if (!driveFileId) {
+      const res = await sbRest(
+        `ame_drive_assets?calendar_item_id=eq.${encodeURIComponent(item.id)}&select=drive_file_id,filename,mime_type&order=created_at.desc&limit=1`
+      );
+      if (res?.ok) {
+        const rows = (await res.json()) as Array<{
+          drive_file_id?: string | null;
+          filename?: string | null;
+          mime_type?: string | null;
+        }>;
+        if (rows[0]?.drive_file_id) {
+          driveFileId = rows[0].drive_file_id;
+          filename = rows[0].filename || null;
+          mimeType = rows[0].mime_type || null;
+        }
+      }
+    }
+
+    if (!driveFileId) return null;
+
+    const token = await getActiveGoogleDriveToken();
+    if (!token) return null;
+
+    const downloaded = await downloadFileFromDrive(token, driveFileId);
+    const resolvedMime =
+      downloaded.mimeType && downloaded.mimeType !== 'application/octet-stream'
+        ? downloaded.mimeType
+        : mimeType || 'application/octet-stream';
+    const isVideo = resolvedMime.startsWith('video/');
+    const ext = isVideo
+      ? resolvedMime.includes('webm')
+        ? 'webm'
+        : resolvedMime.includes('quicktime')
+          ? 'mov'
+          : 'mp4'
+      : resolvedMime.includes('jpeg')
+        ? 'jpg'
+        : resolvedMime.includes('webp')
+          ? 'webp'
+          : 'png';
+    const targetName = filename || `drive-${item.id}.${ext}`;
+    const publicUrl = await uploadCreativePngToStorage(targetName, downloaded.buffer, resolvedMime);
+
+    await updateAmeCalendarItem(item.id, { media_url: publicUrl }).catch(() => {});
+    await logAmeAgent('CreativeStudioAgent', 'auto_mirror_from_drive', 'ok', {
+      itemId: item.id,
+      driveFileId,
+      filename: targetName,
+      bytes: downloaded.buffer.length,
+      mediaUrl: publicUrl,
+    });
+    return { mediaUrl: publicUrl, isVideo };
+  } catch (err) {
+    await logAmeAgent('CreativeStudioAgent', 'auto_mirror_from_drive_failed', 'warning', {
+      itemId: item.id,
+      reason: err instanceof Error ? err.message : 'Google Drive mirror failed',
+    });
+    return null;
+  }
+}
+
+/**
  * Guarantees every scheduled AME post gets its own unique, designed creative asset
- * (Tier 2 Gemini Image -> Supabase Storage when configured, Tier 1 per-post PNG renderer,
- * and automatic 9:16 MP4 encoding for Reels / Shorts / TikTok).
+ * (Google Drive linked asset -> public Storage mirror, Tier 2 Gemini Image -> Storage,
+ * Tier 1 per-post PNG renderer, and automatic 9:16 MP4 encoding for Reels / Shorts / TikTok).
  * Blocks silent fallback to static social-card-square.jpg or duplicate recent URLs.
  */
 export async function ensureUniqueCreativeMediaForItem(
@@ -208,15 +285,22 @@ export async function ensureUniqueCreativeMediaForItem(
   options?: { forceRegenerate?: boolean; skipAi?: boolean; skipVideo?: boolean }
 ): Promise<{
   mediaUrl: string;
-  source: 'existing' | 'gemini_storage' | 'tier1_dynamic_png' | 'mp4_reel_encoder';
+  source:
+    | 'existing'
+    | 'google_drive_mirror'
+    | 'gemini_storage'
+    | 'tier1_dynamic_png'
+    | 'mp4_reel_encoder';
   model?: string;
 }> {
   const recentUrls = await listRecentlyPublishedMediaUrls(15);
   const requiresVideo = needsVideoAsset(item) && !options?.skipVideo;
+  const isDriveViewUrl = Boolean(extractGoogleDriveFileId(item.media_url));
 
-  // If the slot requires video and already has a unique HTTPS .mp4/.mov URL, reuse it directly
+  // If the slot already has a unique direct HTTPS URL (not a Drive viewer link), reuse it directly
   if (
     !options?.forceRegenerate &&
+    !isDriveViewUrl &&
     item.media_url &&
     /^https:\/\//i.test(item.media_url) &&
     !isDuplicateMediaUrl(item.media_url, recentUrls) &&
@@ -225,16 +309,30 @@ export async function ensureUniqueCreativeMediaForItem(
     return { mediaUrl: item.media_url, source: 'existing' };
   }
 
+  // Pull linked media directly from the connected Google Drive if present
+  let driveImageFallback: string | null = null;
+  if (!options?.forceRegenerate) {
+    const driveMedia = await resolveMediaFromDriveAsset(item);
+    if (driveMedia) {
+      if (!requiresVideo || driveMedia.isVideo) {
+        return { mediaUrl: driveMedia.mediaUrl, source: 'google_drive_mirror' };
+      }
+      driveImageFallback = driveMedia.mediaUrl;
+    }
+  }
+
   // Resolve or generate a unique base PNG image first (skip duplicate video re-download if PNG already exists)
   const tier1Url = buildTier1CreativeUrl(item.id);
   let baseImageUrl: string | null =
-    !options?.forceRegenerate &&
+    driveImageFallback ||
+    (!options?.forceRegenerate &&
+    !isDriveViewUrl &&
     item.media_url &&
     /^https:\/\//i.test(item.media_url) &&
     !isStaticFallbackUrl(item.media_url) &&
     !isVideoAssetUrl(item.media_url)
       ? item.media_url
-      : null;
+      : null);
   let imageSource: 'existing' | 'gemini_storage' | 'tier1_dynamic_png' = baseImageUrl
     ? 'existing'
     : 'tier1_dynamic_png';

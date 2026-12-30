@@ -206,3 +206,39 @@ export async function uploadAssetToDrive(params: {
     checksumSha256,
   };
 }
+
+/**
+ * Extracts a Google Drive file ID from common Drive view/share/download URLs.
+ */
+export function extractGoogleDriveFileId(url?: string | null): string | null {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  const pathMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  if (pathMatch?.[1]) return pathMatch[1];
+  const idMatch = trimmed.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]+)/i);
+  if (idMatch?.[1]) return idMatch[1];
+  return null;
+}
+
+/**
+ * Downloads raw media bytes for a file stored in the connected Google Drive.
+ */
+export async function downloadFileFromDrive(
+  accessToken: string,
+  driveFileId: string
+): Promise<{ buffer: Buffer; mimeType: string }> {
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media&supportsAllDrives=true`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Google Drive download failed (${res.status}): ${errText.slice(0, 180)}`);
+  }
+  const arrayBuf = await res.arrayBuffer();
+  const mimeType = res.headers.get('content-type') || 'application/octet-stream';
+  return { buffer: Buffer.from(arrayBuf), mimeType };
+}

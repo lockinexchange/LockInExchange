@@ -53,8 +53,10 @@ export async function GET(req: NextRequest) {
     };
     const dueAme = (ameState.calendar || [])
       .filter(
-        (c: { status: string; scheduled_for?: string; provider_used?: string }) =>
+        (c: { platform: string; status: string; scheduled_for?: string; provider_used?: string }) =>
           c.status === 'SCHEDULED' &&
+          // LinkedIn Company Page is managed manually in LinkedIn UI (no API posting required).
+          c.platform !== 'linkedin' &&
           !String(c.provider_used || '').endsWith('_ui') &&
           c.scheduled_for &&
           new Date(c.scheduled_for).getTime() <= now
