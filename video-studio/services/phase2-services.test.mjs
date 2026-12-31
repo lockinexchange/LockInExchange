@@ -8,6 +8,7 @@ import {
   normalizeBrandSpelling,
   parseSubtitleFileToWords,
 } from './caption-service.mjs';
+import { applyPronunciationHints, BRAND_AUDIO_CLIPS } from './tts-service.mjs';
 
 describe('brand-guard', () => {
   it('passes clean Babbal Exchange copy', () => {
@@ -75,5 +76,19 @@ Exchange it with neighbors.
     assert.equal(fixed[2].end, 1.4);
     assert.equal(fixed[5].start, 1.9);
     assert.equal(fixed[5].end, 2.6);
+  });
+});
+
+describe('tts-service pronunciation helpers', () => {
+  it('applies phonetic respellings for TTS without altering unrelated copy', () => {
+    const out = applyPronunciationHints(
+      'Exchange on Babbal Exchange. Visit www.babbalexchange.com or Babbal today.'
+    );
+    assert.equal(
+      out,
+      'Exchange on Bu-baal Exchange. Visit bu-baal exchange dot com or Bu-baal today.'
+    );
+    assert.match(BRAND_AUDIO_CLIPS.male, /babbal-pronunciation-male\.wav$/);
+    assert.match(BRAND_AUDIO_CLIPS.female, /babbal-pronunciation-female\.wav$/);
   });
 });

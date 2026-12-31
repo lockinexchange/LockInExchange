@@ -1,6 +1,18 @@
 {
   "brandName": "Babbal Exchange",
   "officialDomain": "www.babbalexchange.com",
+  "pronunciation": {
+    "phonetic": "buh-BAAL Exchange",
+    "ttsOverrides": {
+      "babbalexchange.com": "bu-baal exchange dot com",
+      "Babbal Exchange": "Bu-baal Exchange",
+      "Babbal": "Bu-baal"
+    },
+    "audioClips": {
+      "male": "assets/audio/babbal-pronunciation-male.wav",
+      "female": "assets/audio/babbal-pronunciation-female.wav"
+    }
+  },
   "tagline": "Have This. Need That. EXCHANGE it.",
   "pointsSystem": {
     "shortName": "ExP",
